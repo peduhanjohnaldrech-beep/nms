@@ -305,6 +305,41 @@ class ProgramController extends Controller
         $this->redirect('/programs/dsp');
     }
 
+    public function dspMonitoringUpdate(int $id): void
+    {
+        $this->requireAuth();
+        $this->requirePermission('programs');
+        if (!$this->isPost()) { $this->redirect('/programs/dsp'); }
+        $this->validateCsrf();
+
+        $dob    = $_POST['date_of_birth'] ?? '';
+        $sex    = $_POST['sex']           ?? '';
+        $date   = $_POST['monitoring_date'] ?? '';
+        $weight = !empty($_POST['weight_kg'])  ? (float)$_POST['weight_kg']  : 0;
+        $muac   = !empty($_POST['muac_cm'])    ? (float)$_POST['muac_cm']    : null;
+        $height = !empty($_POST['height_cm'])  ? (float)$_POST['height_cm']  : null;
+
+        if ($weight <= 0 || $muac === null) {
+            Session::flash('error', 'Weight and MUAC are required.');
+            $this->redirect('/programs/dsp');
+            return;
+        }
+
+        $ageMonths = \DateHelper::ageInMonths($dob, $date);
+        (new \App\Models\DspMonitoring())->updateWithZScore($id, [
+            'sex'           => $sex,
+            'age_in_months' => $ageMonths,
+            'weight_kg'     => $weight,
+            'height_cm'     => $height,
+            'muac_cm'       => $muac,
+            'monitored_by'  => trim($_POST['monitored_by'] ?? ''),
+            'remarks'       => trim($_POST['remarks'] ?? ''),
+        ]);
+
+        Session::flash('success', 'Monitoring record updated with measurements.');
+        $this->redirect('/programs/dsp');
+    }
+
     public function dspEnrollAll(): void
     {
         $this->requireAuth();

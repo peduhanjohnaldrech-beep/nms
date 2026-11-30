@@ -86,6 +86,62 @@ class DspMonitoring extends Model
         );
     }
 
+    /**
+     * Insert a stub record from OPT Plus import — date known, measurements pending.
+     */
+    public function createImported(array $data): int
+    {
+        return $this->insert([
+            'enrollment_id'     => $data['enrollment_id'],
+            'beneficiary_id'    => $data['beneficiary_id'],
+            'monitoring_date'   => $data['monitoring_date'],
+            'age_in_months'     => $data['age_in_months'] ?? null,
+            'weight_kg'         => null,
+            'height_cm'         => null,
+            'muac_cm'           => null,
+            'nutritional_status'=> $data['nutritional_status'] ?? null,
+            'wflh_status'       => $data['wflh_status'] ?? null,
+            'monitored_by'      => null,
+            'remarks'           => $data['remarks'] ?? 'Imported from OPT Plus — measurements pending',
+            'validation_status' => 'validated',
+            'created_by'        => $data['created_by'] ?? null,
+        ]);
+    }
+
+    /**
+     * Fill in measurements for an imported (weight-less) record and recompute z-scores.
+     */
+    public function updateWithZScore(int $id, array $data): bool
+    {
+        $sex    = $data['sex'];
+        $age    = (int)$data['age_in_months'];
+        $weight = (float)$data['weight_kg'];
+        $height = !empty($data['height_cm']) ? (float)$data['height_cm'] : null;
+
+        $wfaZscore = \ZScoreHelper::computeWFA($weight, $age, $sex);
+        $wfaStatus = $wfaZscore !== null ? \ZScoreHelper::classifyWFA($wfaZscore) : null;
+
+        $wflhZscore = null;
+        $wflhStatus = null;
+        if ($height !== null) {
+            $wflh = \ZScoreHelper::computeWFLH($weight, $height, $sex);
+            if ($wflh) { $wflhZscore = $wflh['zscore']; $wflhStatus = $wflh['status']; }
+        }
+
+        return $this->update($id, [
+            'weight_kg'             => $weight,
+            'height_cm'             => $height,
+            'muac_cm'               => !empty($data['muac_cm']) ? (float)$data['muac_cm'] : null,
+            'age_in_months'         => $age,
+            'weight_for_age_zscore' => $wfaZscore !== null ? round($wfaZscore, 3) : null,
+            'nutritional_status'    => $wfaStatus,
+            'wflh_zscore'           => $wflhZscore !== null ? round($wflhZscore, 3) : null,
+            'wflh_status'           => $wflhStatus,
+            'monitored_by'          => $data['monitored_by'] ?? null,
+            'remarks'               => $data['remarks'] ?? null,
+        ]);
+    }
+
     public function validate(int $id, int $validatedBy): bool
     {
         return $this->update($id, [

@@ -57,6 +57,25 @@ class Import extends Model
 
         $sheetXml = $zip->getFromName($sheetMap[$targetSheet]) ?: '';
 
+        // ── Read List_* monitoring sheets (follow-up dates) ───────────────────
+        // SW/SUW/MW/UW: 4 follow-up date cols starting at col I (9)
+        // St/SSt: 3 follow-up date cols starting at col J (10), col I is Height
+        $listConfigs = [
+            'List_SW'  => ['fu_start' => 9,  'fu_count' => 4, 'wfa' => false],
+            'List_SUW' => ['fu_start' => 9,  'fu_count' => 4, 'wfa' => true],
+            'List_MW'  => ['fu_start' => 9,  'fu_count' => 4, 'wfa' => false],
+            'List_UW'  => ['fu_start' => 9,  'fu_count' => 4, 'wfa' => true],
+            'List_St'  => ['fu_start' => 10, 'fu_count' => 3, 'wfa' => false],
+            'List_SSt' => ['fu_start' => 10, 'fu_count' => 3, 'wfa' => false],
+        ];
+        $listSheetXmls = [];
+        foreach (array_keys($listConfigs) as $shName) {
+            if (isset($sheetMap[$shName])) {
+                $xml = $zip->getFromName($sheetMap[$shName]);
+                if ($xml) $listSheetXmls[$shName] = $xml;
+            }
+        }
+
         // ── Shared String Table ───────────────────────────────────────────────
         $sst = [];
         $sstXml = $zip->getFromName('xl/sharedStrings.xml') ?: '';
@@ -100,6 +119,34 @@ class Import extends Model
             }
             return '';
         };
+
+        // ── Build follow-up lookup map from List_* sheets ─────────────────────
+        // key: normalized name (lowercase, no spaces/commas) → follow-up data
+        $followUpMap = [];
+        foreach ($listSheetXmls as $shName => $lsXml) {
+            $cfg = $listConfigs[$shName];
+            preg_match_all('/<row\s[^>]*r="(\d+)"[^>]*>(.*?)<\/row>/s', $lsXml, $lrm, PREG_SET_ORDER);
+            $lRows = [];
+            foreach ($lrm as $lm) $lRows[(int)$lm[1]] = $lm[2];
+            foreach ($lRows as $rn => $rXml) {
+                if ($rn < 9) continue;
+                $name = trim($getCellValue($rXml, 4)); // col D = Full Name
+                if (empty($name)) continue;
+                $status = trim($getCellValue($rXml, 7)); // col G = Classification
+                $dates  = [];
+                for ($i = 0; $i < $cfg['fu_count']; $i++) {
+                    $raw      = $getCellValue($rXml, $cfg['fu_start'] + $i);
+                    $dates[]  = $this->parseOptPlusDate($raw) ?: null;
+                }
+                if (empty(array_filter($dates))) continue;
+                $key = strtolower(preg_replace('/[\s,]+/', '', $name));
+                $followUpMap[$key] = [
+                    'dates'       => $dates,
+                    'wflh_status' => !$cfg['wfa'] ? ($status ?: null) : null,
+                    'wfa_status'  =>  $cfg['wfa'] ? ($status ?: null) : null,
+                ];
+            }
+        }
 
         // ── Parse all rows ────────────────────────────────────────────────────
         preg_match_all('/<row\s[^>]*r="(\d+)"[^>]*>(.*?)<\/row>/s', $sheetXml, $rowMatches, PREG_SET_ORDER);
@@ -154,6 +201,9 @@ class Import extends Model
                 $lastName = $parts[0]; $firstName = $parts[1] ?? '';
             }
 
+            $nameKey = strtolower(preg_replace('/[\s,]+/', '', $childName));
+            $fuData  = $followUpMap[$nameKey] ?? null;
+
             $rowData = [
                 'last_name'                => trim($lastName),
                 'first_name'               => trim($firstName),
@@ -178,6 +228,10 @@ class Import extends Model
                 'height_cm'                => is_numeric($height) ? (float)$height : null,
                 'muac_cm'                  => null,
                 'is_indigenous_people'     => $isIP ? 1 : 0,
+                // Follow-up dates from List_* sheets
+                'follow_up_dates'          => $fuData['dates']       ?? [],
+                'follow_up_wflh'           => $fuData['wflh_status'] ?? null,
+                'follow_up_wfa'            => $fuData['wfa_status']  ?? null,
             ];
 
             $rowError = $this->validateRow($rowData);
@@ -383,7 +437,32 @@ class Import extends Model
                         'assessment_year' => $year,
                         'created_by'      => $importedBy,
                     ]);
-                    $enrollmentModel->autoEnrollDSP($assessmentId);
+                    $enrollmentId = $enrollmentModel->autoEnrollDSP($assessmentId);
+
+                    // Create follow-up monitoring stubs from OPT Plus List_* sheets
+                    if ($enrollmentId > 0 && !empty($data['follow_up_dates'])) {
+                        $monModel = new \App\Models\DspMonitoring();
+                        foreach ($data['follow_up_dates'] as $fuDate) {
+                            if (empty($fuDate)) continue;
+                            // Skip if a record for this date already exists (re-import guard)
+                            $dup = $db->prepare(
+                                "SELECT id FROM dsp_monitoring WHERE enrollment_id = ? AND monitoring_date = ? LIMIT 1"
+                            );
+                            $dup->execute([$enrollmentId, $fuDate]);
+                            if ($dup->fetch()) continue;
+
+                            $ageAtFu = \DateHelper::ageInMonths($data['date_of_birth'], $fuDate);
+                            $monModel->createImported([
+                                'enrollment_id'      => $enrollmentId,
+                                'beneficiary_id'     => $beneficiaryId,
+                                'monitoring_date'    => $fuDate,
+                                'age_in_months'      => $ageAtFu > 0 ? $ageAtFu : null,
+                                'wflh_status'        => $data['follow_up_wflh'] ?? null,
+                                'nutritional_status' => $data['follow_up_wfa']  ?? null,
+                                'created_by'         => $importedBy,
+                            ]);
+                        }
+                    }
                 }
                 $success++;
             }

@@ -385,17 +385,23 @@
                                     <thead class="table-info">
                                         <tr>
                                             <th>#</th><th>Date</th><th>Weight</th><th>Height</th><th>MUAC</th>
-                                            <th>WFA Status</th><th>WFL/H</th><th>Monitored By</th><th>Validation</th>
+                                            <th>WFA Status</th><th>WFL/H</th><th>Monitored By</th><th>Validation</th><th></th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         <?php foreach (array_reverse($monRecords) as $ri => $r): ?>
-                                        <tr>
+                                        <?php $needsMeasurement = empty($r['weight_kg']); ?>
+                                        <tr <?= $needsMeasurement ? 'class="table-warning"' : '' ?>>
                                             <td class="text-muted"><?= count($monRecords) - $ri ?></td>
-                                            <td><?= htmlspecialchars($r['monitoring_date']) ?></td>
-                                            <td><?= $r['weight_kg'] ? $r['weight_kg'] . ' kg' : '—' ?></td>
+                                            <td>
+                                                <?= htmlspecialchars($r['monitoring_date']) ?>
+                                                <?php if ($needsMeasurement): ?>
+                                                <span class="badge bg-warning text-dark ms-1" title="Imported from OPT Plus — measurements not yet entered">OPT+</span>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td><?= $r['weight_kg'] ? $r['weight_kg'] . ' kg' : '<span class="text-muted">—</span>' ?></td>
                                             <td><?= $r['height_cm'] ? $r['height_cm'] . ' cm' : '—' ?></td>
-                                            <td><?= $r['muac_cm']   ? $r['muac_cm']   . ' cm' : '—' ?></td>
+                                            <td><?= $r['muac_cm']   ? $r['muac_cm']   . ' cm' : '<span class="text-muted">—</span>' ?></td>
                                             <td>
                                                 <?php if (!empty($r['nutritional_status'])): ?>
                                                 <span class="badge status-<?= strtolower($r['nutritional_status']) ?>"><?= $r['nutritional_status'] ?></span>
@@ -411,6 +417,19 @@
                                                 <span class="badge <?= ($r['validation_status'] ?? '') === 'validated' ? 'bg-success' : 'bg-warning text-dark' ?>">
                                                     <?= ucfirst($r['validation_status'] ?? 'pending') ?>
                                                 </span>
+                                            </td>
+                                            <td>
+                                                <?php if ($needsMeasurement): ?>
+                                                <button type="button" class="btn btn-xs btn-warning py-0 px-1"
+                                                        data-bs-toggle="modal" data-bs-target="#enterMeasurementsModal"
+                                                        data-id="<?= $r['id'] ?>"
+                                                        data-date="<?= $r['monitoring_date'] ?>"
+                                                        data-dob="<?= $a['date_of_birth'] ?>"
+                                                        data-sex="<?= $a['sex'] ?>"
+                                                        title="Enter measurements">
+                                                    <i class="bi bi-pencil-fill"></i>
+                                                </button>
+                                                <?php endif; ?>
                                             </td>
                                         </tr>
                                         <?php endforeach; ?>
@@ -620,6 +639,56 @@
     </div>
 </div>
 
+<!-- Enter Measurements Modal (for OPT Plus imported follow-up stubs) -->
+<div class="modal fade" id="enterMeasurementsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="enterMeasurementsForm" action="" method="post">
+                <?= \Core\Session::csrfField() ?>
+                <input type="hidden" name="date_of_birth" id="emDob">
+                <input type="hidden" name="sex"           id="emSex">
+                <input type="hidden" name="monitoring_date" id="emDate">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-clipboard2-pulse me-2 text-warning"></i>Enter Follow-up Measurements</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning py-2 small mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        This follow-up date was imported from OPT Plus. Enter the actual measurements recorded during this visit.
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Follow-up Date</label>
+                        <input type="text" id="emDateDisplay" class="form-control form-control-sm" readonly>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Weight (kg) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="1" max="30" name="weight_kg" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">MUAC (cm) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.1" min="5" max="30" name="muac_cm" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Height (cm)</label>
+                            <input type="number" step="0.1" min="30" max="130" name="height_cm" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold mb-1">Monitored By</label>
+                            <input type="text" name="monitored_by" class="form-control form-control-sm" placeholder="Name">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning btn-sm"><i class="bi bi-save me-1"></i>Save Measurements</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Complete Modal -->
 <div class="modal fade" id="completeModal" tabindex="-1">
     <div class="modal-dialog">
@@ -693,6 +762,15 @@
 </div>
 
 <script>
+document.getElementById('enterMeasurementsModal').addEventListener('show.bs.modal', function(e) {
+    const btn = e.relatedTarget;
+    const id  = btn.dataset.id;
+    document.getElementById('enterMeasurementsForm').action = '<?= APP_URL ?>/programs/dsp/monitoring/' + id;
+    document.getElementById('emDob').value         = btn.dataset.dob;
+    document.getElementById('emSex').value         = btn.dataset.sex;
+    document.getElementById('emDate').value        = btn.dataset.date;
+    document.getElementById('emDateDisplay').value = btn.dataset.date;
+});
 document.getElementById('enrollModal').addEventListener('show.bs.modal', function(e) {
     const btn = e.relatedTarget;
     document.getElementById('enrollBeneficiaryId').value = btn.dataset.id;
