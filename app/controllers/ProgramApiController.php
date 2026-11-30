@@ -336,6 +336,48 @@ class ProgramApiController extends ApiController
         $this->success(['records' => $stmt->fetchAll()]);
     }
 
+    /**
+     * POST /api/programs/dsp/monitoring/{id}
+     * Fill measurements into an OPT Plus–imported stub record.
+     */
+    public function dspMonitoringUpdate(string $id): void
+    {
+        $this->requireApiAuth();
+        $this->requireRole(['encoder','nutritionist','bhw','bns']);
+
+        $data = $this->body();
+        if (empty($data['weight_kg'])) $this->error('weight_kg required', 422);
+        if (empty($data['muac_cm']))   $this->error('muac_cm required', 422);
+
+        $db   = Database::getInstance();
+        $stmt = $db->prepare(
+            "SELECT dm.*, b.sex, b.date_of_birth
+             FROM dsp_monitoring dm
+             JOIN beneficiaries b ON b.id = dm.beneficiary_id
+             WHERE dm.id = ?"
+        );
+        $stmt->execute([(int)$id]);
+        $record = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!$record) $this->error('Monitoring record not found', 404);
+        if ($record['weight_kg'] !== null) $this->error('Measurements already entered for this record', 409);
+
+        $ageMonths = \DateHelper::ageInMonths($record['date_of_birth'], $record['monitoring_date']);
+
+        $model = new \App\Models\DspMonitoring();
+        $model->updateWithZScore((int)$id, [
+            'sex'           => $record['sex'],
+            'age_in_months' => $ageMonths,
+            'weight_kg'     => (float)$data['weight_kg'],
+            'height_cm'     => !empty($data['height_cm']) ? (float)$data['height_cm'] : null,
+            'muac_cm'       => (float)$data['muac_cm'],
+            'monitored_by'  => $data['monitored_by'] ?? $this->apiUser['full_name'],
+            'remarks'       => $data['remarks'] ?? null,
+        ]);
+
+        $this->logActivity('dsp_monitoring_update', "Filled measurements for DSP monitoring ID $id");
+        $this->success([], 'Measurements saved');
+    }
+
     // ─── MNS Actions ────────────────────────────────────────
 
     public function mnsVitaminA(): void
