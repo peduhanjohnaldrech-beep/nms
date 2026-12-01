@@ -64,7 +64,7 @@ if (in_array($userRole, ['admin', 'nutritionist'])) {
 }
 $__uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $__assessOpen  = str_contains($__uri, '/assessments');
-$__programsOpen = str_contains($__uri, '/programs');
+$__programsOpen = str_contains($__uri, '/programs/');
 $__reportsOpen = str_contains($__uri, '/reports');
 $__dataOpen    = str_contains($__uri, '/dispensing') || str_contains($__uri, '/import');
 $__adminOpen   = str_contains($__uri, '/activity') || str_contains($__uri, '/users') || str_contains($__uri, '/programs-admin') || str_contains($__uri, '/backup') || str_contains($__uri, '/settings');
