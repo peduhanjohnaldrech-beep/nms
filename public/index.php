@@ -231,6 +231,7 @@ $router->get('/api/beneficiaries/{id}/programs',    'BeneficiaryApiController@pr
 // Assessments
 $router->get('/api/assessments',            'AssessmentApiController@index');
 $router->post('/api/assessments',           'AssessmentApiController@store');
+$router->post('/api/assessments/batch',     'AssessmentApiController@batchStore');
 $router->get('/api/assessments/{id}',       'AssessmentApiController@show');
 $router->put('/api/assessments/{id}',       'AssessmentApiController@update');
 $router->delete('/api/assessments/{id}',    'AssessmentApiController@destroy');

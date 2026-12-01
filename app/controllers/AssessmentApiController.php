@@ -195,6 +195,72 @@ class AssessmentApiController extends ApiController
     }
 
     /**
+     * POST /api/assessments/batch
+     * Body: { "assessments": [ {...}, {...} ] }
+     * Submit multiple assessments in one request (OPT batch weighing).
+     */
+    public function batchStore(): void
+    {
+        $this->requireApiAuth();
+        $this->requireRole(['encoder', 'nutritionist', 'bhw', 'bns', 'midwife']);
+
+        $body  = $this->body();
+        $items = $body['assessments'] ?? [];
+        if (empty($items) || !is_array($items)) {
+            $this->error('assessments array is required', 422);
+        }
+
+        $db      = Database::getInstance();
+        $model   = new Assessment();
+        $created = [];
+        $errors  = [];
+
+        foreach ($items as $i => $data) {
+            $stmt = $db->prepare('SELECT * FROM beneficiaries WHERE id = ? AND deleted_at IS NULL');
+            $stmt->execute([$data['beneficiary_id'] ?? null]);
+            $bene = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$bene) { $errors[] = "Item $i: beneficiary not found"; continue; }
+
+            $monitoringDate = $data['assessment_date'] ?? date('Y-m-d');
+            $period = (int)date('n', strtotime($monitoringDate)) <= 6 ? 'January' : 'July';
+            $year   = (int)date('Y', strtotime($monitoringDate));
+
+            $dupChk = $db->prepare("SELECT id FROM assessments WHERE beneficiary_id = ? AND assessment_year = ? LIMIT 1");
+            $dupChk->execute([(int)$data['beneficiary_id'], $year]);
+            if ($dupChk->fetch()) { $errors[] = "Item $i: already has a $year assessment"; continue; }
+
+            try {
+                $id = $model->createWithZScore([
+                    'beneficiary_id'    => (int)$data['beneficiary_id'],
+                    'sex'               => $bene['sex'],
+                    'age_in_months'     => (int)(($d1=new \DateTime($bene['date_of_birth']))->diff($d2=new \DateTime($monitoringDate))->m + ($d1->diff($d2)->y * 12)),
+                    'assessment_date'   => $monitoringDate,
+                    'weight_kg'         => (float)$data['weight_kg'],
+                    'height_cm'         => isset($data['height_cm']) ? (float)$data['height_cm'] : null,
+                    'muac_cm'           => isset($data['muac_cm'])   ? (float)$data['muac_cm']   : null,
+                    'period'            => $period,
+                    'assessment_year'   => $year,
+                    'assessed_by'       => $data['assessed_by'] ?? $this->apiUser['full_name'],
+                    'remarks'           => $data['remarks'] ?? null,
+                    'created_by'        => $this->userId(),
+                    'validation_status' => 'validated',
+                    'validated_by'      => $this->userId(),
+                    'validated_at'      => date('Y-m-d H:i:s'),
+                    'check_outliers'    => false,
+                ]);
+                $row = $db->prepare('SELECT * FROM assessments WHERE id = ?');
+                $row->execute([$id]);
+                $created[] = $row->fetch(\PDO::FETCH_ASSOC);
+            } catch (\PDOException $e) {
+                $errors[] = "Item $i: " . ($e->getCode() === '23000' ? "duplicate assessment" : $e->getMessage());
+            }
+        }
+
+        $this->logActivity('assessment_batch', "Batch created " . count($created) . " assessments");
+        $this->success(['created' => $created, 'errors' => $errors], count($created) . ' assessment(s) saved');
+    }
+
+    /**
      * PUT /api/assessments/{id}  â€” edit a rejected/pending assessment and resubmit
      */
     public function update(string $id): void
