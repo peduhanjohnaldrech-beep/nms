@@ -328,61 +328,85 @@ class BeneficiaryApiController extends ApiController
     /**
      * GET /api/beneficiaries/followup
      *
-     * Returns children needing follow-up:
-     *   1. Underweight / severely underweight by WFA (SUW, UW) in latest assessment for the year
-     *   2. Wasted / severely wasted by WFL/H (SW, MW) in latest assessment for the year
-     *   3. Actively enrolled in DSP (regardless of current assessment status)
-     * UNION deduplicates children who appear in multiple categories.
+     * Returns children needing follow-up (one row per child, no duplicates):
+     *   1. SUW / UW by WFA in latest validated assessment for the year
+     *   2. SW / MW by WFL/H in latest validated assessment for the year
+     *   3. DSP children with unfilled monitoring stubs (weight_kg IS NULL, date <= today)
+     *
+     * Extra fields for DSP stubs:
+     *   pending_stub_id    — ID of the earliest unfilled stub (null if none)
+     *   pending_stub_date  — monitoring_date of that stub (null if none)
+     *   pending_stub_count — total unfilled past stubs for this child
      */
     public function followup(): void
     {
         $this->requireApiAuth();
-        $db    = Database::getInstance();
-        $brgy  = $this->isBhw() ? $this->userBarangay() : ($_GET['barangay'] ?? null);
-        $year  = (int)($_GET['year'] ?? date('Y'));
+        $db   = Database::getInstance();
+        $brgy = ($this->isBhw() || $this->isBns()) ? $this->userBarangay() : ($_GET['barangay'] ?? null);
+        $year = (int)($_GET['year'] ?? date('Y'));
 
-        $brgyWhere  = $brgy ? 'AND b.barangay = ?' : '';
-        $brgyParams = $brgy ? [$brgy] : [];
-
-        $baseSelect = "SELECT b.id, b.last_name, b.first_name, b.barangay, b.date_of_birth, b.sex,
-                   b.contact_number, b.mother_name,
-                   a.nutritional_status, a.wflh_status, a.weight_kg, a.assessment_date, a.period,
-                   0 AS is_dsp, NULL AS dsp_enrollment_date,
-                   DATEDIFF(CURDATE(), a.assessment_date) AS days_since_assessment";
-        $baseFrom = "FROM beneficiaries b
-            JOIN assessments a ON a.id = (
-                SELECT id FROM assessments WHERE beneficiary_id = b.id
-                AND validation_status = 'validated'
-                ORDER BY assessment_date DESC LIMIT 1
-            )
-            WHERE b.deleted_at IS NULL AND b.validation_status = 'validated'
-            AND a.assessment_year = ?";
+        $brgyWhere = $brgy ? 'AND b.barangay = ?' : '';
+        $params    = [$year];
+        if ($brgy) $params[] = $brgy;
 
         $stmt = $db->prepare("
-            $baseSelect
-            $baseFrom AND a.nutritional_status IN ('SUW','UW') $brgyWhere
-            UNION
-            $baseSelect
-            $baseFrom AND a.wflh_status IN ('SW','MW') $brgyWhere
-            UNION
-            SELECT b.id, b.last_name, b.first_name, b.barangay, b.date_of_birth, b.sex,
-                   b.contact_number, b.mother_name,
-                   a.nutritional_status, a.wflh_status, a.weight_kg, a.assessment_date, a.period,
-                   1 AS is_dsp, pe.enrollment_date AS dsp_enrollment_date,
-                   DATEDIFF(CURDATE(), a.assessment_date) AS days_since_assessment
+            SELECT
+                b.id, b.last_name, b.first_name, b.barangay, b.date_of_birth, b.sex,
+                b.contact_number, b.mother_name,
+                a.nutritional_status, a.wflh_status,
+                a.weight_kg, a.assessment_date, a.period,
+                CASE WHEN pe.id IS NOT NULL THEN 1 ELSE 0 END AS is_dsp,
+                pe.enrollment_date AS dsp_enrollment_date,
+                DATEDIFF(CURDATE(), a.assessment_date) AS days_since_assessment,
+                (SELECT dm.id FROM dsp_monitoring dm
+                 WHERE dm.beneficiary_id = b.id
+                   AND dm.weight_kg IS NULL
+                   AND dm.monitoring_date <= CURDATE()
+                 ORDER BY dm.monitoring_date ASC LIMIT 1) AS pending_stub_id,
+                (SELECT dm.monitoring_date FROM dsp_monitoring dm
+                 WHERE dm.beneficiary_id = b.id
+                   AND dm.weight_kg IS NULL
+                   AND dm.monitoring_date <= CURDATE()
+                 ORDER BY dm.monitoring_date ASC LIMIT 1) AS pending_stub_date,
+                (SELECT COUNT(*) FROM dsp_monitoring dm
+                 WHERE dm.beneficiary_id = b.id
+                   AND dm.weight_kg IS NULL
+                   AND dm.monitoring_date <= CURDATE()) AS pending_stub_count
             FROM beneficiaries b
-            JOIN program_enrollments pe ON pe.beneficiary_id = b.id
-                AND pe.program = 'DSP' AND pe.status = 'Active'
-                AND pe.enrollment_date >= DATE_SUB(CURDATE(), INTERVAL 3 MONTH)
-            LEFT JOIN assessments a ON a.id = (
-                SELECT id FROM assessments WHERE beneficiary_id = b.id
-                AND validation_status = 'validated'
-                ORDER BY assessment_date DESC LIMIT 1
-            )
-            WHERE b.deleted_at IS NULL AND b.validation_status = 'validated' $brgyWhere
-            ORDER BY nutritional_status DESC, last_name
+            LEFT JOIN program_enrollments pe
+                ON pe.beneficiary_id = b.id
+               AND pe.program = 'DSP' AND pe.status = 'Active'
+            LEFT JOIN assessments a
+                ON a.id = (
+                    SELECT id FROM assessments
+                    WHERE beneficiary_id = b.id
+                      AND validation_status = 'validated'
+                      AND assessment_year = ?
+                    ORDER BY assessment_date DESC LIMIT 1
+                )
+            WHERE b.deleted_at IS NULL
+              AND b.validation_status = 'validated'
+              $brgyWhere
+              AND (
+                  a.nutritional_status IN ('SUW','UW')
+                  OR a.wflh_status IN ('SW','MW')
+                  OR EXISTS (
+                      SELECT 1 FROM dsp_monitoring dm
+                      WHERE dm.beneficiary_id = b.id
+                        AND dm.weight_kg IS NULL
+                        AND dm.monitoring_date <= CURDATE()
+                  )
+              )
+            ORDER BY
+                CASE
+                    WHEN a.nutritional_status = 'SUW' OR a.wflh_status  = 'SW' THEN 0
+                    WHEN a.nutritional_status = 'UW'  OR a.wflh_status  = 'MW' THEN 1
+                    ELSE 2
+                END,
+                b.last_name, b.first_name
         ");
-        $stmt->execute(array_merge([$year], $brgyParams, [$year], $brgyParams, $brgyParams));
+
+        $stmt->execute($params);
         $this->success(['beneficiaries' => $stmt->fetchAll(\PDO::FETCH_ASSOC), 'year' => $year]);
     }
 
