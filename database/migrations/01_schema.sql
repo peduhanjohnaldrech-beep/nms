@@ -291,6 +291,19 @@ CREATE INDEX idx_api_token   ON api_tokens(token);
 CREATE INDEX idx_api_user    ON api_tokens(user_id);
 CREATE INDEX idx_api_expires ON api_tokens(expires_at);
 
+CREATE TABLE IF NOT EXISTS api_otp_challenges (
+    id         INT          NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT          NOT NULL,
+    otp_token  VARCHAR(64)  NOT NULL UNIQUE,
+    otp_code   VARCHAR(10)  NOT NULL,
+    expires_at DATETIME     NOT NULL,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE INDEX idx_otp_token  ON api_otp_challenges(otp_token);
+CREATE INDEX idx_otp_user   ON api_otp_challenges(user_id);
+
 CREATE TABLE IF NOT EXISTS mns_defaulter_reasons (
     id             INT           NOT NULL AUTO_INCREMENT PRIMARY KEY,
     beneficiary_id INT           NOT NULL,

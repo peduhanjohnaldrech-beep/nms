@@ -29,9 +29,8 @@ class AuthApiController extends ApiController
             $this->error('Invalid credentials or account is inactive', 400);
         }
 
-        // Admin requires email OTP (web only — mobile skips OTP)
-        $isMobile = stripos($deviceName, 'mobile') !== false;
-        if (!$isMobile && strtolower($user['role']) === 'admin') {
+        // Admin requires email OTP
+        if (strtolower($user['role']) === 'admin') {
             $email1 = $user['email'] ?? null;
             $email2 = $user['email_secondary'] ?? null;
 
@@ -42,6 +41,16 @@ class AuthApiController extends ApiController
                 $appName  = defined('APP_NAME') ? APP_NAME : 'NMS';
 
                 $db = Database::getInstance();
+                // Ensure table exists (auto-create if missing on first run)
+                $db->exec("CREATE TABLE IF NOT EXISTS api_otp_challenges (
+                    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    user_id INT NOT NULL,
+                    otp_token VARCHAR(64) NOT NULL UNIQUE,
+                    otp_code VARCHAR(10) NOT NULL,
+                    expires_at DATETIME NOT NULL,
+                    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
                 // Clean up any old challenges for this user
                 $db->prepare('DELETE FROM api_otp_challenges WHERE user_id = ?')->execute([$user['id']]);
                 $db->prepare('INSERT INTO api_otp_challenges (user_id, otp_token, otp_code, expires_at) VALUES (?, ?, ?, ?)')
@@ -84,6 +93,15 @@ class AuthApiController extends ApiController
         }
 
         $db   = Database::getInstance();
+        $db->exec("CREATE TABLE IF NOT EXISTS api_otp_challenges (
+            id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            otp_token VARCHAR(64) NOT NULL UNIQUE,
+            otp_code VARCHAR(10) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
         $stmt = $db->prepare('SELECT * FROM api_otp_challenges WHERE otp_token = ? LIMIT 1');
         $stmt->execute([$otpToken]);
         $challenge = $stmt->fetch(\PDO::FETCH_ASSOC);
