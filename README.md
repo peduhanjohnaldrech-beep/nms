@@ -158,11 +158,8 @@ start.bat    # → http://127.0.0.1:3000
 #### Beneficiary Management
 - Register, view, edit child beneficiaries; scoped to assigned barangay for BHW/BNS
 - Trash / Restore; duplicate detection; Follow-up list
-- Submit pending records to midwife/admin for validation
-
 #### Assessments
 - Record weight, height, MUAC; auto OPT period detection
-- OPT Batch Weighing — enter weights for multiple children, submit in one API call
 
 #### Programs
 - **OPT tab** — list of assessments with nutritional status per period/year
