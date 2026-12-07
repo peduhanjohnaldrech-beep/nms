@@ -16,17 +16,16 @@ class DispensingApiController extends ApiController
         $role    = strtolower($user['role'] ?? '');
         $brgy    = in_array($role, ['bhw','encoder']) ? ($user['barangay'] ?? null) : ($_GET['barangay'] ?? null);
 
-        $where  = ['b.deleted_at IS NULL', 'd.year = ?'];
+        $where  = ['b.deleted_at IS NULL', 'YEAR(d.date_dispensed) = ?'];
         $params = [$year];
-        if ($program) { $where[] = 'd.program_id = ?'; $params[] = $program; }
-        if ($brgy)    { $where[] = 'b.barangay = ?';   $params[] = $brgy; }
+        if ($program) { $where[] = 'd.program = ?'; $params[] = $program; }
+        if ($brgy)    { $where[] = 'b.barangay = ?'; $params[] = $brgy; }
 
         try {
             $stmt = $db->prepare(
-                "SELECT d.*, b.last_name, b.first_name, b.barangay, p.name as program_name
+                "SELECT d.*, b.last_name, b.first_name, b.barangay
                  FROM dispensing_records d
                  JOIN beneficiaries b ON b.id = d.beneficiary_id
-                 LEFT JOIN programs p ON p.id = d.program_id
                  WHERE " . implode(' AND ', $where) . "
                  ORDER BY d.date_dispensed DESC
                  LIMIT 200"
@@ -35,7 +34,7 @@ class DispensingApiController extends ApiController
             $records = $stmt->fetchAll();
             $this->success(['records' => $records, 'year' => $year]);
         } catch (\Throwable $e) {
-            $this->success(['records' => [], 'year' => $year, 'note' => 'dispensing_records table not yet created']);
+            $this->success(['records' => [], 'year' => $year, 'note' => $e->getMessage()]);
         }
     }
 
@@ -45,7 +44,7 @@ class DispensingApiController extends ApiController
         $body = $this->body();
         $db   = Database::getInstance();
 
-        $required = ['beneficiary_id', 'program_id', 'date_dispensed', 'quantity'];
+        $required = ['beneficiary_id', 'program', 'supplement_type', 'date_dispensed'];
         foreach ($required as $f) {
             if (empty($body[$f])) {
                 $this->error("$f is required", 422);
@@ -55,17 +54,19 @@ class DispensingApiController extends ApiController
 
         try {
             $stmt = $db->prepare(
-                "INSERT INTO dispensing_records (beneficiary_id, program_id, date_dispensed, quantity, notes, year, recorded_by)
-                 VALUES (?,?,?,?,?,?,?)"
+                "INSERT INTO dispensing_records
+                    (beneficiary_id, program, supplement_type, quantity, unit, date_dispensed, notes, dispensed_by)
+                 VALUES (?,?,?,?,?,?,?,?)"
             );
             $stmt->execute([
                 $body['beneficiary_id'],
-                $body['program_id'],
+                $body['program'],
+                $body['supplement_type'],
+                $body['quantity']      ?? 1,
+                $body['unit']          ?? 'piece(s)',
                 $body['date_dispensed'],
-                $body['quantity'],
-                $body['notes']    ?? null,
-                $body['year']     ?? date('Y'),
-                $user['username'] ?? 'api',
+                $body['notes']         ?? null,
+                $user['user_id']       ?? null,
             ]);
             $id = $db->lastInsertId();
             $this->json(['success' => true, 'message' => 'Dispensing record saved', 'data' => ['id' => $id]], 201);
