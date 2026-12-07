@@ -22,7 +22,7 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 ┌───────────────────────────▼─────────────────────────────────┐
 │               NMS Mobile App (Flutter/Android)              │
 │        BHW, BNS, Midwife — field data entry & sync          │
-└─────────────────────────────────────────────────────────────┘
+└───────────────────────────┬─────────────────────────────────┘
                             │
                             │  MySQL (kabnms.duckdns.org)
 ┌───────────────────────────▼─────────────────────────────────┐
@@ -68,7 +68,7 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 
 #### Programs
 - **OPT** — enrollment per period, eligible list, barangay coverage
-- **DSP** — feeding program enrollments; pre/post weight outcome tracking; auto-enrollment when child is flagged malnourished
+- **DSP** — feeding program enrollments; pre/post weight outcome tracking; Masterlist view; auto-enrollment when child is flagged malnourished (Enroll All)
 - **MNS** — Vitamin A (February/August rounds), MNP, and LNS-SQ distributions; real-time eligibility lists
 - Custom programs via Program Manager
 
@@ -78,25 +78,27 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 - **Due This Month** tab — enrolled beneficiaries with no dispensing record for the selected month
 - Quick Dispense modal directly from the Due list; Edit and Delete existing records
 - Monthly MNS log (MNP, LNS-SQ, Vitamin A) for the selected month
-- Excel and PDF export
+- Excel and CSV export
 
-#### Barangay Directory
-- Per-barangay beneficiary counts and nutritional status summary
-- Rename a barangay — cascades automatically to all beneficiary records
+#### Barangay Management
+- Full CRUD: add, rename, delete barangays
+- Rename cascades automatically to all beneficiary records
+- Delete blocked if barangay still has beneficiaries
+- Per-barangay beneficiary counts
 
 #### Import / Export
 - Excel import with preview and row-level validation (Standard format and OPT Plus)
-- **OPT Plus** — imports directly from the official eOPT Community Level Tool (21-sheet workbook); no memory overhead; reads barangay from E6, data from row 10 of `Nut_StatusTool`
-- Google Drive import (optional)
-- **eOPT Export** — generates a fully-populated eOPT `.xlsx` workbook with all sheets
+- **OPT Plus** — imports directly from the official eOPT Community Level Tool (21-sheet workbook); reads barangay from E6, data from row 10 of `Nut_StatusTool`
+- **eOPT Export** — generates a fully-populated eOPT `.xlsx` workbook
+- **eOPT Region 6 Export** — Region 6 format workbook
 
 #### Reports
 - OPT, DSP, MNS, Outcome, Summary, Period Comparison, Distribution reports
-- CSV / Excel / PDF export for all reports
+- CSV / Excel export for all reports
 
 #### Admin Tools
 - User management, Program Manager, Activity log, Database backup
-- Demo data seeder (`/admin/seed`) for training/testing
+- Email OTP for admin login (Resend HTTP API — SMTP blocked by DigitalOcean network)
 
 ### Quick Start (Local)
 
@@ -127,6 +129,11 @@ start.bat    # → http://127.0.0.1:3000
 |------|---------|
 | `public/index.php` | Entry point — all routes defined here |
 | `app/views/layout.php` | Main layout and sidebar nav |
+| `app/controllers/AuthApiController.php` | Login, OTP verify/resend, logout |
+| `app/controllers/DispensingApiController.php` | Dispensing CRUD + export |
+| `app/controllers/BarangayApiController.php` | Barangay CRUD |
+| `app/controllers/ProgramApiController.php` | DSP masterlist, enroll-all, MNS, OPT |
+| `app/controllers/ReportApiController.php` | Reports + eOPT exports |
 | `app/models/DispensingRecord.php` | Dispensing CRUD + Due This Month query |
 | `app/models/Import.php` | Standard and OPT Plus import parsers |
 | `app/helpers/ZScoreHelper.php` | WHO Z-score calculations |
@@ -143,17 +150,45 @@ start.bat    # → http://127.0.0.1:3000
 
 ### Features
 
-- **Login** — Bearer token auth; session stored securely on-device
-- **Beneficiary Management** — Register, view, edit; scoped to assigned barangay
-- **Beneficiary Profile** — Assessment history, program records (Vitamin A, MNP, LNS-SQ, DSP), WFA/HFA/WFLH status badges
-- **Assessment Recording** — Weight, height, MUAC; auto OPT period detection
-- **OPT Batch Weighing** — Enter weights for multiple children, submit in one API call
-- **MNS** — Vitamin A (April/October), MNP, LNS-SQ; real-time eligibility panel; age group auto-set from DOB
-- **DSP** — View and manage feeding program enrollments
-- **Submit to Admin** — BNS submits pending records to midwife/admin for validation
-- **Validation Queue** — Midwife/admin reviews and validates pending submissions
-- **Reports** — OPT, DSP, MNS, summary reports by barangay
-- **Offline Support** — sqflite local DB; records sync on next connection
+#### Auth
+- Bearer token login; session persisted securely on-device via `flutter_secure_storage`
+- Admin login requires email OTP (same flow as web); Resend OTP button on verify screen
+- Offline login with cached credentials after first successful login
+
+#### Beneficiary Management
+- Register, view, edit child beneficiaries; scoped to assigned barangay for BHW/BNS
+- Trash / Restore; duplicate detection; Follow-up list
+- Submit pending records to midwife/admin for validation
+
+#### Assessments
+- Record weight, height, MUAC; auto OPT period detection
+- OPT Batch Weighing — enter weights for multiple children, submit in one API call
+
+#### Programs
+- **OPT tab** — list of assessments with nutritional status per period/year
+- **DSP tab** — enrollments list; Masterlist screen (pre/post weight, gain, check count); Enroll All button
+- **MNS tab** — Vitamin A (April/October), MNP, LNS-SQ; real-time eligibility panel; age group auto-set from DOB
+- **Others tab** — custom programs configured by admin
+
+#### Dispensing
+- Full dispensing log with edit (pencil) and swipe-to-delete
+- Create and edit dispensing records
+- CSV export of dispensing records
+
+#### Validation
+- **Validation Queue** — midwife/admin reviews and validates pending submissions
+- **My Submissions** — BHW/BNS/encoder tracks their own submitted records
+
+#### Reports
+- OPT, DSP, MNS, summary reports by barangay
+- eOPT export and eOPT Region 6 export buttons
+
+#### Admin (admin role only)
+- User Management, Program Manager, Barangay Management (full CRUD), Activity Log
+
+#### Offline & Sync
+- Local SQLite database via `sqflite`; records created offline sync on next connection
+- Auto-sync banner when device comes back online
 
 ### Build
 
@@ -172,20 +207,126 @@ Install by transferring the APK to the device. Enable "Install from unknown sour
 
 ### API URL
 
-Default: `http://152.42.197.110/api` (set in `lib/config/app_config.dart`)
+Default: `https://kabnms.duckdns.org/api` (set in `lib/config/app_config.dart`)
 
-Can be changed at runtime via the app's Settings screen (stored in SharedPreferences). Update `defaultBaseUrl` and rebuild to change the default for new installs.
+Can be changed at runtime via the Settings icon on the login screen (stored in SharedPreferences).
 
 ### Key Files
 
 | File | Purpose |
 |------|---------|
-| `lib/main.dart` | App entry, theme, main shell, drawer nav |
-| `lib/config/app_config.dart` | Base URL config |
+| `lib/main.dart` | App entry, theme, routes, main shell, drawer nav |
+| `lib/config/app_config.dart` | Base URL config, app constants |
 | `lib/services/api_service.dart` | All HTTP calls (singleton) |
 | `lib/services/auth_provider.dart` | Auth state (ChangeNotifier) |
 | `lib/services/local_db_service.dart` | SQLite operations |
 | `lib/services/sync_service.dart` | Push/pull sync |
+| `lib/screens/login/login_screen.dart` | Login UI |
+| `lib/screens/login/otp_verify_screen.dart` | OTP input + resend |
+| `lib/screens/dispensing/dispensing_screen.dart` | Dispensing list + edit/delete/export |
+| `lib/screens/programs/programs_screen.dart` | DSP / MNS / OPT / Others tabs |
+| `lib/screens/dsp/dsp_masterlist_screen.dart` | DSP masterlist with weights and gain |
+| `lib/screens/admin/barangay_screen.dart` | Barangay CRUD |
+| `lib/screens/reports/reports_full_screen.dart` | Full reports + eOPT exports |
+
+---
+
+## API Reference
+
+All endpoints are prefixed `/api/`. Authentication via `Authorization: Bearer <token>`.
+
+### Auth
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| POST | `/api/auth/login` | Login — returns token or OTP challenge |
+| POST | `/api/auth/verify-otp` | Verify OTP code, returns token |
+| POST | `/api/auth/resend-otp` | Resend OTP email |
+| POST | `/api/auth/logout` | Invalidate token |
+| GET | `/api/auth/me` | Get current user |
+
+### Beneficiaries
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET/POST | `/api/beneficiaries` | List / create |
+| GET/PUT | `/api/beneficiaries/{id}` | Detail / update |
+| DELETE | `/api/beneficiaries/{id}` | Soft delete |
+| POST | `/api/beneficiaries/{id}/restore` | Restore from trash |
+| GET | `/api/beneficiaries/trash` | Trash list |
+| GET | `/api/beneficiaries/followup` | Follow-up list |
+| GET | `/api/beneficiaries/check-duplicate` | Duplicate check |
+| POST | `/api/beneficiaries/{id}/submit` | Submit for validation |
+| GET | `/api/beneficiaries/{id}/programs` | Program history |
+
+### Assessments
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET/POST | `/api/assessments` | List / create |
+| POST | `/api/assessments/batch` | Batch submit |
+| GET/PUT | `/api/assessments/{id}` | Detail / update |
+| DELETE | `/api/assessments/{id}` | Delete |
+
+### Programs — DSP
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/programs/dsp` | Enrollments list |
+| GET | `/api/programs/dsp/masterlist` | Masterlist with pre/post weights |
+| POST | `/api/programs/dsp/enroll` | Enroll one beneficiary |
+| POST | `/api/programs/dsp/enroll-all` | Auto-enroll all eligible (SUW/UW) |
+| POST | `/api/programs/dsp/update` | Update enrollment |
+| POST | `/api/programs/dsp/discharge` | Discharge |
+| GET/POST | `/api/programs/dsp/monitoring` | Monitoring records |
+
+### Programs — MNS
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/programs/mns` | MNS data (?tab=vitaminA\|mnp\|lnssq\|defaulter) |
+| POST | `/api/programs/mns/vitamina` | Record Vitamin A |
+| POST | `/api/programs/mns/mnp` | Record MNP |
+| POST | `/api/programs/mns/lnssq` | Record LNS-SQ |
+| GET | `/api/programs/mns/distribution-status` | Monthly distribution status |
+
+### Programs — OPT
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/programs/opt` | OPT assessments list |
+
+### Dispensing
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/dispensing` | List records |
+| POST | `/api/dispensing` | Create record |
+| POST | `/api/dispensing/{id}/update` | Update record |
+| DELETE | `/api/dispensing/{id}` | Delete record |
+| GET | `/api/dispensing/export` | Export CSV/Excel |
+
+### Barangays
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/barangays` | List with beneficiary counts |
+| POST | `/api/barangays` | Create barangay |
+| PUT | `/api/barangays/{id}` | Rename (cascades to beneficiaries) |
+| DELETE | `/api/barangays/{id}` | Delete (blocked if has beneficiaries) |
+
+### Reports
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/reports/summary` | Summary report |
+| GET | `/api/reports/opt` | OPT report |
+| GET | `/api/reports/dsp` | DSP report |
+| GET | `/api/reports/mns` | MNS report |
+| GET | `/api/reports/export` | Export (type=opt\|dsp\|mns_vita\|mns_mnp\|mns_lns) |
+| GET | `/api/reports/export-eopt` | eOPT workbook export |
+| GET | `/api/reports/export-eopt-region6` | eOPT Region 6 export |
+
+### Users & Admin
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET/POST | `/api/users` | List / create users |
+| PUT | `/api/users/{id}` | Update user |
+| DELETE | `/api/users/{id}` | Delete user |
+| GET | `/api/stats/dashboard` | Dashboard stats |
+| GET | `/api/sync/pull` | Pull server data |
+| POST | `/api/sync/push` | Push local records |
 
 ---
 
@@ -193,13 +334,13 @@ Can be changed at runtime via the app's Settings screen (stored in SharedPrefere
 
 | Item | Value |
 |------|-------|
-| Host | DigitalOcean Droplet — 152.42.197.110 (Singapore) |
+| Host | DigitalOcean Droplet — 152.42.197.110 (Singapore, SGP1) |
 | OS | Ubuntu 24.04 LTS |
 | Stack | Nginx + PHP 8.3-FPM + MySQL |
 | Web URL | https://kabnms.duckdns.org |
 | API URL | https://kabnms.duckdns.org/api |
 | Files | /var/www/nms |
-| Email | Resend HTTP API (SMTP blocked by DigitalOcean network) |
+| Email | Resend HTTP API (`RESEND_API_KEY` in `.env`), from `onboarding@resend.dev` |
 | SSH | Blocked by local ISP — use DigitalOcean web console |
 
 ### Deploy Web Updates
@@ -230,10 +371,10 @@ cd /var/www/nms && git pull && composer install --no-dev
 | `vitamin_a_records` | Vitamin A distribution records |
 | `mnp_records` | Micronutrient Powder distribution records |
 | `lns_sq_records` | LNS-SQ distribution records |
-| `dispensing_records` | All supplement/medicine dispensing (auto-populated from MNS) |
+| `dispensing_records` | All supplement/medicine dispensing |
+| `api_tokens` | Mobile bearer tokens |
+| `api_otp_challenges` | Admin OTP challenges (auto-created on first use) |
 | `activity_logs` | Timestamped audit trail of all user data actions |
-| `import_logs` | Excel import history |
-| `stored_files` | General uploaded files |
 | `who_growth_standards` | WHO LMS values for Z-score calculations |
 
 See `docs/DATABASE.md` for full column reference and relationships.
@@ -242,7 +383,7 @@ See `docs/DATABASE.md` for full column reference and relationships.
 
 ## Security
 
-- CSRF token validation on all POST forms
+- CSRF token validation on all POST forms (web)
 - Passwords hashed with bcrypt
 - PDO prepared statements throughout (no SQL injection)
 - XSS prevention via `htmlspecialchars()` on all output
@@ -253,4 +394,4 @@ See `docs/DATABASE.md` for full column reference and relationships.
 
 ---
 
-*NMS — Nutrition Monitoring System — November 2026*
+*NMS — Nutrition Monitoring System — December 2026*
