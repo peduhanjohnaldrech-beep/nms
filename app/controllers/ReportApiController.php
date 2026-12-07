@@ -409,4 +409,64 @@ class ReportApiController extends ApiController
 
         $this->success(['year'=>$year,'period'=>$period,'by_barangay'=>$byBarangay]);
     }
+
+    public function exportEopt(): void
+    {
+        $this->requireApiAuth();
+        $this->requirePermission('reports');
+        ini_set('memory_limit', '512M');
+
+        $tpl = BASE_PATH . '/storage/templates/eopt_slim.xlsx';
+        if (!file_exists($tpl)) $this->error('eOPT template file not found on server', 404);
+        if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) $this->error('PhpSpreadsheet not available', 500);
+
+        $year     = (int)($_GET['year']   ?? date('Y'));
+        $period   = $_GET['period']       ?? '';
+        $role     = strtolower($this->apiUser['role'] ?? '');
+        $barangay = in_array($role, ['bhw','bns']) ? ($this->apiUser['barangay'] ?? '') : ($_GET['barangay'] ?? '');
+
+        $export = new \App\Exports\EoptExport($year, $period, $barangay);
+        $tmp    = $export->generate();
+
+        $suffix   = $year . ($period ? '_'.$period : '') . ($barangay ? '_'.preg_replace('/[^A-Za-z0-9]/', '_', $barangay) : '');
+        $filename = 'eOPT_' . $suffix . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment; filename=\"$filename\"");
+        header('Cache-Control: max-age=0');
+        header('Content-Length: ' . filesize($tmp));
+        readfile($tmp);
+        unlink($tmp);
+        exit;
+    }
+
+    public function exportEoptRegion6(): void
+    {
+        $this->requireApiAuth();
+        $this->requirePermission('reports');
+        ini_set('memory_limit', '512M');
+
+        $tpl = BASE_PATH . '/storage/templates/eopt_region6.xltx';
+        if (!file_exists($tpl)) $this->error('Region6 eOPT template file not found on server', 404);
+        if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) $this->error('PhpSpreadsheet not available', 500);
+
+        $year     = (int)($_GET['year']   ?? date('Y'));
+        $period   = $_GET['period']       ?? '';
+        $role     = strtolower($this->apiUser['role'] ?? '');
+        $barangay = in_array($role, ['bhw','bns']) ? ($this->apiUser['barangay'] ?? '') : ($_GET['barangay'] ?? '');
+
+        $export = new \App\Exports\EoptRegion6Export($year, $period, $barangay);
+        $tmp    = $export->generate();
+
+        $suffix   = $year . ($period ? '_'.$period : '') . ($barangay ? '_'.preg_replace('/[^A-Za-z0-9]/', '_', $barangay) : '');
+        $filename = 'eOPT_Region6_' . $suffix . '.xlsx';
+
+        header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        header("Content-Disposition: attachment; filename=\"$filename\"");
+        header('Cache-Control: max-age=0');
+        header('Content-Length: ' . filesize($tmp));
+        readfile($tmp);
+        unlink($tmp);
+        exit;
+    }
 }

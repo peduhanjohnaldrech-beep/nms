@@ -667,6 +667,93 @@ class ProgramApiController extends ApiController
         $this->success(['puroks' => $puroks]);
     }
 
+    public function dspMasterlist(): void
+    {
+        $this->requireApiAuth();
+        $db   = Database::getInstance();
+        $year = (int)($_GET['year'] ?? date('Y'));
+        $brgy = $this->scopedBarangay($_GET['barangay'] ?? null);
+        $status = $_GET['status'] ?? '';
+
+        $where  = ["pe.program = 'DSP'", "b.deleted_at IS NULL", "pe.cycle_year = ?"];
+        $params = [$year];
+        if ($brgy)   { $where[] = 'b.barangay = ?'; $params[] = $brgy; }
+        if (in_array($status, ['Active','Completed','Dropped'])) { $where[] = 'pe.status = ?'; $params[] = $status; }
+
+        $stmt = $db->prepare(
+            "SELECT pe.id, pe.enrollment_date, pe.pre_weight_kg, pe.post_weight_kg,
+                    pe.status, pe.end_date, pe.intervention_type, pe.cycle_year,
+                    b.last_name, b.first_name, b.middle_name, b.date_of_birth, b.sex,
+                    b.barangay, b.purok_zone,
+                    TIMESTAMPDIFF(MONTH, b.date_of_birth, pe.enrollment_date) AS age_at_enrollment
+             FROM program_enrollments pe
+             JOIN beneficiaries b ON b.id = pe.beneficiary_id
+             WHERE " . implode(' AND ', $where) . "
+             ORDER BY b.barangay, b.last_name, b.first_name"
+        );
+        $stmt->execute($params);
+        $enrollments = $stmt->fetchAll();
+
+        $ids = array_column($enrollments, 'id');
+        $monByEnrollment = [];
+        if (!empty($ids)) {
+            $ph = implode(',', array_fill(0, count($ids), '?'));
+            $monStmt = $db->prepare(
+                "SELECT enrollment_id, monitoring_date, weight_kg, muac_cm, nutritional_status
+                 FROM dsp_monitoring WHERE enrollment_id IN ($ph) AND validation_status = 'validated'
+                 ORDER BY monitoring_date ASC"
+            );
+            $monStmt->execute($ids);
+            foreach ($monStmt->fetchAll() as $m) {
+                $monByEnrollment[(int)$m['enrollment_id']][] = $m;
+            }
+        }
+        foreach ($enrollments as &$e) {
+            $recs = $monByEnrollment[$e['id']] ?? [];
+            $n = count($recs);
+            $e['check_count'] = $n;
+            $e['baseline'] = $n >= 1 ? $recs[0] : null;
+            $e['endline']  = $n >= 1 ? $recs[$n - 1] : null;
+        }
+        unset($e);
+
+        $this->success(['enrollments' => $enrollments, 'year' => $year]);
+    }
+
+    public function dspEnrollAll(): void
+    {
+        $this->requireApiAuth();
+        $this->requireRole(['admin','nutritionist']);
+        $db = Database::getInstance();
+
+        $stmt = $db->prepare(
+            "SELECT a.id FROM assessments a
+             JOIN beneficiaries b ON b.id = a.beneficiary_id
+             WHERE b.deleted_at IS NULL
+               AND b.validation_status = 'validated'
+               AND a.validation_status = 'validated'
+               AND TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) <= 59
+               AND (a.wflh_status IN ('SW','MW') OR a.nutritional_status IN ('SUW','UW'))
+               AND a.id = (
+                   SELECT id FROM assessments WHERE beneficiary_id = b.id
+                   ORDER BY assessment_date DESC, id DESC LIMIT 1
+               )
+               AND b.id NOT IN (
+                   SELECT beneficiary_id FROM program_enrollments WHERE program = 'DSP' AND status = 'Active'
+               )"
+        );
+        $stmt->execute();
+        $assessmentIds = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+
+        $enrolled = 0;
+        $enrollModel = new \App\Models\ProgramEnrollment();
+        foreach ($assessmentIds as $assessmentId) {
+            if ($enrollModel->autoEnrollDSP((int)$assessmentId)) $enrolled++;
+        }
+        \ActivityLog::log('dsp_enroll_all', "Bulk-enrolled $enrolled beneficiar" . ($enrolled === 1 ? 'y' : 'ies') . " in DSP via mobile");
+        $this->success(['enrolled' => $enrolled], $enrolled > 0 ? "$enrolled beneficiar" . ($enrolled === 1 ? 'y' : 'ies') . " enrolled in DSP" : 'No new eligible beneficiaries found');
+    }
+
     private function scopedBarangay(?string $requested): ?string
     {
         if ($this->isBhw() || $this->isBns()) return $this->userBarangay();

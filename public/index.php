@@ -209,9 +209,10 @@ $router->get('/api/health', 'HealthController@check');
 
 // Auth
 $router->post('/api/auth/login',       'AuthApiController@login');
-$router->post('/api/auth/verify-otp', 'AuthApiController@verifyOtp');
-$router->post('/api/auth/logout', 'AuthApiController@logout');
-$router->get('/api/auth/me',      'AuthApiController@me');
+$router->post('/api/auth/verify-otp',  'AuthApiController@verifyOtp');
+$router->post('/api/auth/resend-otp',  'AuthApiController@resendOtp');
+$router->post('/api/auth/logout',      'AuthApiController@logout');
+$router->get('/api/auth/me',           'AuthApiController@me');
 
 // Beneficiaries
 $router->get('/api/beneficiaries',                  'BeneficiaryApiController@index');
@@ -253,9 +254,11 @@ $router->post('/api/programs-admin/{id}/toggle',       'ProgramsAdminApiControll
 $router->get('/api/programs/opt',           'ProgramApiController@opt');
 $router->get('/api/programs/mns',           'ProgramApiController@mns');
 $router->get('/api/programs/dsp',           'ProgramApiController@dsp');
-$router->post('/api/programs/dsp/enroll',   'ProgramApiController@dspEnroll');
-$router->post('/api/programs/dsp/update',   'ProgramApiController@dspUpdate');
-$router->post('/api/programs/dsp/discharge',    'ProgramApiController@dspDischarge');
+$router->post('/api/programs/dsp/enroll',      'ProgramApiController@dspEnroll');
+$router->post('/api/programs/dsp/enroll-all',  'ProgramApiController@dspEnrollAll');
+$router->post('/api/programs/dsp/update',      'ProgramApiController@dspUpdate');
+$router->post('/api/programs/dsp/discharge',   'ProgramApiController@dspDischarge');
+$router->get('/api/programs/dsp/masterlist',   'ProgramApiController@dspMasterlist');
 $router->get('/api/programs/dsp/monitoring',       'ProgramApiController@dspMonitoringList');
 $router->post('/api/programs/dsp/monitoring',      'ProgramApiController@dspMonitoringCreate');
 $router->post('/api/programs/dsp/monitoring/{id}', 'ProgramApiController@dspMonitoringUpdate');
@@ -276,8 +279,11 @@ $router->post('/api/programs/{code}/enroll',     'ProgramApiController@genericEn
 $router->post('/api/programs/{code}/discharge',  'ProgramApiController@genericDischarge');
 
 // Dispensing
-$router->get('/api/dispensing',      'DispensingApiController@index');
-$router->post('/api/dispensing',     'DispensingApiController@store');
+$router->get('/api/dispensing',               'DispensingApiController@index');
+$router->get('/api/dispensing/export',        'DispensingApiController@export');
+$router->post('/api/dispensing',              'DispensingApiController@store');
+$router->post('/api/dispensing/{id}/update',  'DispensingApiController@update');
+$router->delete('/api/dispensing/{id}',       'DispensingApiController@delete');
 
 // Reports
 $router->get('/api/reports/summary',      'ReportApiController@summary');
@@ -287,8 +293,10 @@ $router->get('/api/reports/mns',          'ReportApiController@mns');
 $router->get('/api/reports/outcome',      'ReportApiController@outcome');
 $router->get('/api/reports/comparison',   'ReportApiController@comparison');
 $router->get('/api/reports/distribution', 'ReportApiController@distribution');
-$router->get('/api/reports/export',      'ReportApiController@export');
-$router->get('/api/programs/puroks',     'ProgramApiController@puroks');
+$router->get('/api/reports/export',              'ReportApiController@export');
+$router->get('/api/reports/export-eopt',         'ReportApiController@exportEopt');
+$router->get('/api/reports/export-eopt-region6', 'ReportApiController@exportEoptRegion6');
+$router->get('/api/programs/puroks',             'ProgramApiController@puroks');
 
 // Users (admin only)
 $router->get('/api/users',              'UserApiController@index');
@@ -301,8 +309,11 @@ $router->post('/api/users/{id}/activate','UserApiController@activate');
 $router->get('/api/activity',        'ActivityApiController@index');
 
 // Barangays & Stats
-$router->get('/api/barangays',        'StatsApiController@barangays');
-$router->get('/api/stats/dashboard',  'StatsApiController@dashboard');
+$router->get('/api/barangays',          'BarangayApiController@index');
+$router->post('/api/barangays',         'BarangayApiController@store');
+$router->put('/api/barangays/{id}',     'BarangayApiController@update');
+$router->delete('/api/barangays/{id}',  'BarangayApiController@destroy');
+$router->get('/api/stats/dashboard',    'StatsApiController@dashboard');
 
 // Validation — Assessments
 $router->get('/api/validation/pending',          'ValidationApiController@pending');

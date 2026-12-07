@@ -78,6 +78,56 @@ class AuthApiController extends ApiController
     }
 
     /**
+     * POST /api/auth/resend-otp
+     * Body: { otp_token }
+     */
+    public function resendOtp(): void
+    {
+        $body     = $this->body();
+        $otpToken = trim($body['otp_token'] ?? '');
+        if (!$otpToken) $this->error('otp_token is required', 422);
+
+        $db = Database::getInstance();
+        $db->exec("CREATE TABLE IF NOT EXISTS api_otp_challenges (
+            id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            otp_token VARCHAR(64) NOT NULL UNIQUE,
+            otp_code VARCHAR(10) NOT NULL,
+            expires_at DATETIME NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+
+        $stmt = $db->prepare('SELECT * FROM api_otp_challenges WHERE otp_token = ? LIMIT 1');
+        $stmt->execute([$otpToken]);
+        $challenge = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!$challenge) $this->error('Invalid or expired OTP session', 400);
+
+        $userModel = new User();
+        $user      = $userModel->findById((int)$challenge['user_id']);
+        if (!$user) $this->error('User not found', 400);
+
+        $otp     = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        $expires = date('Y-m-d H:i:s', strtotime('+10 minutes'));
+        $appName = defined('APP_NAME') ? APP_NAME : 'NMS';
+
+        $db->prepare('UPDATE api_otp_challenges SET otp_code = ?, expires_at = ? WHERE id = ?')
+           ->execute([$otp, $expires, $challenge['id']]);
+
+        $email1  = $user['email'] ?? null;
+        $email2  = $user['email_secondary'] ?? null;
+        $mailBody = \Mailer::otpEmail($otp, $appName);
+        $subject  = "{$appName} — Your login OTP";
+        if (!empty($email1)) \Mailer::send($email1, $user['full_name'], $subject, $mailBody);
+        if (!empty($email2)) \Mailer::send($email2, $user['full_name'], $subject, $mailBody);
+
+        $this->success(
+            ['masked_email' => $this->maskEmail($email1 ?? $email2 ?? '')],
+            'A new OTP has been sent'
+        );
+    }
+
+    /**
      * POST /api/auth/verify-otp
      * Body: { otp_token, otp_code, device_name? }
      */
