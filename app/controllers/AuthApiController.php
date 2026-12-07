@@ -29,8 +29,9 @@ class AuthApiController extends ApiController
             $this->error('Invalid credentials or account is inactive', 400);
         }
 
-        // Admin requires email OTP
-        if (strtolower($user['role']) === 'admin') {
+        // Admin requires email OTP (web only — mobile skips OTP)
+        $isMobile = stripos($deviceName, 'mobile') !== false;
+        if (!$isMobile && strtolower($user['role']) === 'admin') {
             $email1 = $user['email'] ?? null;
             $email2 = $user['email_secondary'] ?? null;
 
