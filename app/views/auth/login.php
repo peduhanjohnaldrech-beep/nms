@@ -76,7 +76,7 @@
                 </div>
             </div>
             <div class="text-center mt-3">
-                <a href="<?= APP_URL ?>/nms.apk.php" class="btn btn-sm btn-outline-light"
+                <a href="<?= APP_URL ?>/nms.apk" class="btn btn-sm btn-outline-light"
                    download style="border-color:rgba(255,255,255,.3);font-size:.8rem;">
                     <i class="bi bi-android2 me-1"></i>Download NMS Mobile App
                 </a>
