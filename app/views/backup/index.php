@@ -12,6 +12,35 @@
                 <i class="bi bi-plus-circle me-1"></i>Create Backup Now
             </button>
         </form>
+        <button type="button" class="btn btn-outline-warning" data-bs-toggle="collapse" data-bs-target="#uploadRestorePanel">
+            <i class="bi bi-upload me-1"></i>Upload & Restore
+        </button>
+    </div>
+</div>
+
+<!-- Upload & Restore panel -->
+<div class="collapse mb-3" id="uploadRestorePanel">
+    <div class="card border-warning shadow-sm">
+        <div class="card-header bg-warning bg-opacity-10 d-flex align-items-center gap-2 py-2">
+            <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+            <span class="fw-semibold">Upload & Restore Database</span>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                Upload a <code>.sql</code> backup file to restore the database.
+                <strong class="text-danger">This will overwrite all current data.</strong>
+            </p>
+            <form action="<?= APP_URL ?>/backup/restore-upload" method="post" enctype="multipart/form-data"
+                  onsubmit="return confirm('WARNING: This will overwrite the entire database with the uploaded file.\n\nAre you sure you want to continue?')">
+                <?= \Core\Session::csrfField() ?>
+                <div class="d-flex gap-2 align-items-center">
+                    <input type="file" name="sql_file" class="form-control" accept=".sql" required style="max-width:360px;">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -74,10 +103,19 @@
                     <td class="text-muted small"><?= $ts ?></td>
                     <td class="text-muted small"><?= $sizeKb ?> KB<?= $sizeMb ?> <span class="badge bg-light text-secondary border ms-1">SQL</span></td>
                     <td class="text-end">
-                        <a href="<?= APP_URL ?>/backup/<?= urlencode($b['filename']) ?>"
-                           class="btn btn-sm btn-outline-primary">
-                            <i class="bi bi-download me-1"></i>Download
-                        </a>
+                        <div class="d-flex gap-1 justify-content-end">
+                            <a href="<?= APP_URL ?>/backup/<?= urlencode($b['filename']) ?>"
+                               class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-download me-1"></i>Download
+                            </a>
+                            <form action="<?= APP_URL ?>/backup/<?= urlencode($b['filename']) ?>/restore" method="post" class="d-inline"
+                                  onsubmit="return confirm('Restore database from <?= htmlspecialchars(addslashes($b['filename'])) ?>?\n\nThis will overwrite all current data. Are you sure?')">
+                                <?= \Core\Session::csrfField() ?>
+                                <button type="submit" class="btn btn-sm btn-outline-warning">
+                                    <i class="bi bi-arrow-counterclockwise me-1"></i>Restore
+                                </button>
+                            </form>
+                        </div>
                     </td>
                 </tr>
                 <?php endforeach; ?>

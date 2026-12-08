@@ -182,12 +182,14 @@ $router->get('/activity', 'ActivityController@index');
 $router->get('/help', 'HelpController@index');
 
 // Backup (admin only)
-$router->get('/backup',                       'BackupController@index');
-$router->get('/backup/download',              'BackupController@download');
-$router->post('/backup/create',               'BackupController@create');
-$router->get('/backup/{filename}',            'BackupController@downloadFile');
-$router->get('/api/backup/list',              'BackupApiController@list');
-$router->get('/api/backup/{filename}',        'BackupApiController@download');
+$router->get('/backup',                           'BackupController@index');
+$router->get('/backup/download',                  'BackupController@download');
+$router->post('/backup/create',                   'BackupController@create');
+$router->post('/backup/restore-upload',           'BackupController@restoreUpload');
+$router->post('/backup/{filename}/restore',       'BackupController@restoreFile');
+$router->get('/backup/{filename}',                'BackupController@downloadFile');
+$router->get('/api/backup/list',                  'BackupApiController@list');
+$router->get('/api/backup/{filename}',            'BackupApiController@download');
 
 // Users (admin only)
 $router->get('/users',           'UserController@index');

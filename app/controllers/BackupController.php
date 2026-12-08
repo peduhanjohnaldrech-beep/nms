@@ -111,4 +111,101 @@ class BackupController extends Controller
 
         $this->redirect('/backup');
     }
+
+    /** Restore database from a saved backup file. */
+    public function restoreFile(string $filename): void
+    {
+        $this->requireAdmin();
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!\Core\Session::validateCsrf($csrfToken)) {
+            Session::flash('error', 'Page expired. Please try again.');
+            $this->redirect('/backup');
+            return;
+        }
+
+        $path = \BackupScheduler::getPath($filename);
+        if (!$path) {
+            Session::flash('error', 'Backup file not found.');
+            $this->redirect('/backup');
+            return;
+        }
+
+        if ($this->runMysql($path, $error)) {
+            \ActivityLog::log('restore', "Admin restored database from backup: $filename");
+            Session::flash('success', "Database restored from <strong>" . htmlspecialchars($filename) . "</strong> successfully.");
+        } else {
+            Session::flash('error', 'Restore failed: ' . $error);
+        }
+
+        $this->redirect('/backup');
+    }
+
+    /** Restore database from an uploaded .sql file. */
+    public function restoreUpload(): void
+    {
+        $this->requireAdmin();
+
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (!\Core\Session::validateCsrf($csrfToken)) {
+            Session::flash('error', 'Page expired. Please try again.');
+            $this->redirect('/backup');
+            return;
+        }
+
+        if (empty($_FILES['sql_file']) || $_FILES['sql_file']['error'] !== UPLOAD_ERR_OK) {
+            Session::flash('error', 'No file uploaded or upload error.');
+            $this->redirect('/backup');
+            return;
+        }
+
+        $file = $_FILES['sql_file'];
+        $ext  = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
+        if ($ext !== 'sql') {
+            Session::flash('error', 'Only .sql files are allowed.');
+            $this->redirect('/backup');
+            return;
+        }
+
+        if ($this->runMysql($file['tmp_name'], $error)) {
+            \ActivityLog::log('restore', "Admin restored database from uploaded file: {$file['name']}");
+            Session::flash('success', "Database restored from <strong>" . htmlspecialchars($file['name']) . "</strong> successfully.");
+        } else {
+            Session::flash('error', 'Restore failed: ' . $error);
+        }
+
+        $this->redirect('/backup');
+    }
+
+    // ── Shared helper ────────────────────────────────────────────────────────
+
+    private function runMysql(string $sqlPath, ?string &$error): bool
+    {
+        $cfg    = require BASE_PATH . '/config/database.php';
+        $host   = $cfg['host']   ?? 'localhost';
+        $dbname = $cfg['dbname'] ?? 'nms';
+        $user   = $cfg['user']   ?? 'root';
+        $pass   = $cfg['pass']   ?? '';
+
+        $bin      = 'mysql';
+        $xamppBin = 'C:\\xampp\\mysql\\bin\\mysql.exe';
+        if (file_exists($xamppBin)) $bin = $xamppBin;
+
+        $args = [
+            escapeshellarg($bin),
+            '--host='  . escapeshellarg($host),
+            '--user='  . escapeshellarg($user),
+        ];
+        if ($pass !== '') $args[] = '--password=' . escapeshellarg($pass);
+        $args[] = escapeshellarg($dbname);
+
+        $cmd = implode(' ', $args) . ' < ' . escapeshellarg($sqlPath) . ' 2>&1';
+        exec($cmd, $output, $code);
+
+        if ($code !== 0) {
+            $error = implode(' ', array_slice($output, 0, 3));
+            return false;
+        }
+        return true;
+    }
 }
