@@ -40,13 +40,15 @@ $isAdmin   = strtolower($user['role']) === 'admin';
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">New Password</label>
                             <input type="password" name="password" class="form-control" minlength="8"
-                                   placeholder="Leave blank to keep current">
+                                   placeholder="Leave blank to keep current"
+                                   autocomplete="new-password">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Email <span class="text-muted small fw-normal">(primary — for admin OTP)</span></label>
                             <input type="email" name="email" class="form-control"
                                    value="<?= htmlspecialchars($user['email'] ?? '') ?>"
-                                   placeholder="user@example.com">
+                                   placeholder="user@example.com"
+                                   autocomplete="off">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Secondary Email <span class="text-muted small fw-normal">(backup)</span></label>

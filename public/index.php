@@ -308,6 +308,9 @@ $router->post('/api/users/{id}/activate','UserApiController@activate');
 // Activity
 $router->get('/api/activity',        'ActivityApiController@index');
 
+// Import
+$router->post('/api/import/excel', 'ImportApiController@upload');
+
 // Barangays & Stats
 $router->get('/api/barangays',          'BarangayApiController@index');
 $router->post('/api/barangays',         'BarangayApiController@store');

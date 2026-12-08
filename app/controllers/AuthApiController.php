@@ -70,6 +70,10 @@ class AuthApiController extends ApiController
                     ], 'OTP sent to your registered email');
                     return;
                 }
+
+                // SMTP failed — block login, do not issue token
+                \ActivityLog::log('login_otp_failed', "OTP delivery failed for admin '{$user['username']}' — SMTP unavailable; login blocked");
+                $this->error('Login verification failed: unable to send OTP email. Contact your system administrator.', 503);
             }
             // No email configured — log in directly
         }

@@ -133,9 +133,9 @@ class AuthController extends Controller
                 }
 
                 if (!$sent) {
-                    // SMTP unavailable — skip OTP and log in directly
-                    \ActivityLog::log('login_otp_skipped', "OTP skipped for admin '{$username}' — SMTP unavailable");
-                    $this->completeLogin($user);
+                    \ActivityLog::log('login_otp_failed', "OTP delivery failed for admin '{$username}' — SMTP unavailable; login blocked");
+                    Session::flash('error', 'Login verification failed: unable to send OTP email. Contact your system administrator.');
+                    $this->redirect('/login');
                     return;
                 }
 
