@@ -8,7 +8,8 @@ require_once BASE_PATH . '/app/helpers/EoptExport.php';
 
 echo "<pre>\n";
 try {
-    $pdo = new PDO('mysql:host=localhost;dbname=nms;charset=utf8mb4', 'root', '');
+    $cfg = require BASE_PATH . '/config/database.php';
+    $pdo = new PDO("mysql:host={$cfg['host']};dbname={$cfg['dbname']};charset={$cfg['charset']}", $cfg['user'], $cfg['pass']);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
     $row = $pdo->query(
