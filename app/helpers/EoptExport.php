@@ -40,6 +40,11 @@ class EoptExport
      */
     public function generate(): string
     {
+        // Large sheet XMLs (2–20 MB) can exceed PHP's default PCRE limits.
+        @ini_set('pcre.backtrack_limit', '10000000');
+        @ini_set('pcre.recursion_limit', '500000');
+        @ini_set('memory_limit', '256M');
+
         $src = BASE_PATH . '/storage/templates/eopt_slim.xlsx';
         $tmp = tempnam(sys_get_temp_dir(), 'eopt_') . '.xlsx';
         copy($src, $tmp);
@@ -68,6 +73,10 @@ class EoptExport
         }
 
         [$counts, $children] = $this->fetchData();
+
+        error_log('eOPT generate: sheetMap=' . count($sheetMap) . ' xmlCache=' . count($xmlCache)
+            . ' children=' . count($children) . ' PHP=' . PHP_VERSION
+            . ' sheetKeys=' . implode(',', array_keys($sheetMap)));
 
         $this->writeSummary($zip, $sheetMap, $counts, $xmlCache);
         $this->writeForm1A($zip, $sheetMap, $counts, $xmlCache);
