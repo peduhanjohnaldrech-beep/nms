@@ -291,12 +291,13 @@ foreach ($__crumbSegs as $seg) {
             </a>
             <?php endif; ?>
 
+            <?php endif; /* beneficiaries */ ?>
+
             <?php if (hasPerm('import')): ?>
             <a class="nav-link <?= __navActive('/import') ?>" href="<?= APP_URL ?>/import">
                 <i class="bi bi-file-earmark-excel me-2"></i>Import
             </a>
             <?php endif; ?>
-            <?php endif; /* beneficiaries */ ?>
 
             <div class="mob-section-label d-lg-none">ACCOUNT</div>
             <a class="nav-link <?= __navActive('/help') ?>" href="<?= APP_URL ?>/help">

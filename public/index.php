@@ -25,7 +25,7 @@ function hasPerm(string $m): bool {
         $perms = (array)(\Core\Session::get('user_permissions') ?? []);
     }
     if ($isAdm) return true;
-    if ($isMid) return in_array($m, ['beneficiaries', 'validation', 'assessments', 'reports']) || in_array($m, $perms);
+    if ($isMid) return in_array($m, ['beneficiaries', 'validation', 'assessments']) || in_array($m, $perms);
     if ($isBns) return in_array($m, ['beneficiaries', 'assessments', 'reports', 'programs'])   || in_array($m, $perms);
     return in_array($m, $perms);
 }
