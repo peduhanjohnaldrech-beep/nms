@@ -3,6 +3,7 @@
  * Quick diagnostic for EoptExport — DELETE after use.
  */
 define('BASE_PATH', dirname(__DIR__));
+require_once BASE_PATH . '/config/config.php';
 require_once BASE_PATH . '/core/Database.php';
 require_once BASE_PATH . '/app/helpers/EoptExport.php';
 
