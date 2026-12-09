@@ -13,21 +13,24 @@ try {
     $pdo = new PDO("mysql:host={$cfg['host']};dbname={$cfg['dbname']};charset={$cfg['charset']}", $cfg['user'], $cfg['pass']);
     $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
-    $row = $pdo->query(
-        "SELECT a.assessment_year, a.period, b.barangay, COUNT(*) as cnt
-         FROM assessments a JOIN beneficiaries b ON b.id=a.beneficiary_id
-         WHERE b.deleted_at IS NULL
-         GROUP BY a.assessment_year, a.period, b.barangay
-         ORDER BY cnt DESC LIMIT 1"
-    )->fetch(PDO::FETCH_ASSOC);
+    // Use GET params to simulate app request; defaults to all 2026 data (no period/barangay filter)
+    $year     = (int)($_GET['year']     ?? 2026);
+    $period   = $_GET['period']         ?? '';
+    $barangay = $_GET['barangay']       ?? '';
 
-    echo "Using: year={$row['assessment_year']} period={$row['period']} barangay={$row['barangay']} ({$row['cnt']} records)\n\n";
-
-    $export = new \App\Helpers\EoptExport(
-        (int)$row['assessment_year'],
-        $row['period'],
-        $row['barangay']
+    $cnt = $pdo->prepare(
+        "SELECT COUNT(*) FROM assessments a JOIN beneficiaries b ON b.id=a.beneficiary_id
+         WHERE b.deleted_at IS NULL AND a.assessment_year = ?"
+        . ($period   ? ' AND a.period = ?'    : '')
+        . ($barangay ? ' AND b.barangay = ?'  : '')
     );
+    $p = [$year];
+    if ($period)   $p[] = $period;
+    if ($barangay) $p[] = $barangay;
+    $cnt->execute($p);
+    echo "Using: year=$year period=" . ($period ?: '(all)') . " barangay=" . ($barangay ?: '(all)') . " → " . $cnt->fetchColumn() . " records\n\n";
+
+    $export = new \App\Helpers\EoptExport($year, $period, $barangay);
 
     $tmp = $export->generate();
     echo "generate() OK — file size: " . number_format(filesize($tmp)) . " bytes\n\n";
