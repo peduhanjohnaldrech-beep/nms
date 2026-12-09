@@ -281,11 +281,11 @@ class EoptExport
 
         $wfaTotal = 0; $hfaTotal = 0; $wflhTotal = 0;
 
-        foreach ($statusRows as $row => $key) {
+        foreach ($statusRows as $row => $sk) {
             $wRow = 0;
             foreach ($ageCols as $ag => [$mCol, $fCol, $tCol]) {
-                $m = $counts[$ag]['M'][$key];
-                $f = $counts[$ag]['F'][$key];
+                $m = $counts[$ag]['M'][$sk];
+                $f = $counts[$ag]['F'][$sk];
                 $t = $m + $f;
                 $xml = $this->setCellNum($xml, $mCol . $row, $m);
                 $xml = $this->setCellNum($xml, $fCol . $row, $f);
@@ -307,11 +307,11 @@ class EoptExport
         // F1K (First 1000 Days = 0-23 months) Boys/Girls/Total per status row
         // AA/AB/AC reference Nut_StatusTool aggregate columns that we can't fill via formula chain
         $f1kAges = ['0-5', '6-11', '12-23'];
-        foreach ($statusRows as $row => $key) {
+        foreach ($statusRows as $row => $sk) {
             $f1kM = 0; $f1kF = 0;
             foreach ($f1kAges as $ag) {
-                $f1kM += $counts[$ag]['M'][$key];
-                $f1kF += $counts[$ag]['F'][$key];
+                $f1kM += $counts[$ag]['M'][$sk];
+                $f1kF += $counts[$ag]['F'][$sk];
             }
             $xml = $this->setCellNum($xml, 'AA' . $row, $f1kM);
             $xml = $this->setCellNum($xml, 'AB' . $row, $f1kF);
