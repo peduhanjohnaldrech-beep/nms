@@ -64,7 +64,7 @@ class EoptExport
         $zip->deleteName('xl/calcChain.xml');
         if ($wbXml !== false) {
             $wbXml = preg_replace('/<calcPr\b/', '<calcPr fullCalcOnLoad="1"', $wbXml, 1);
-            $zip->addFromString('xl/workbook.xml', $wbXml, \ZipArchive::FL_OVERWRITE);
+            $this->zipWrite($zip, 'xl/workbook.xml', $wbXml);
         }
 
         [$counts, $children] = $this->fetchData();
@@ -315,7 +315,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'H1', $this->province);
         $xml = $this->setCellStr($xml, 'L1', $this->region);
 
-        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$key], $xml);
     }
 
     private function writeForm1A(\ZipArchive $zip, array $map, array $counts, array $xmlCache): void
@@ -363,7 +363,7 @@ class EoptExport
         // IP groups row 11 — N11 is the input cell; AP11/BR11 are formulas =N11 and auto-populate
         $xml = $this->setCellStr($xml, 'N11', $this->ipGroups);
 
-        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$key], $xml);
     }
 
     private function writeForm1B(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
@@ -401,7 +401,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'C10', $this->province);
         $xml = $this->setCellStr($xml, 'C11', $this->region);
 
-        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$key], $xml);
     }
 
     private function writeLists(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
@@ -484,7 +484,7 @@ class EoptExport
             $xml = $this->setCellStr($xml, 'C4', $this->municipality);
             $xml = $this->setCellStr($xml, 'E4', (string)$this->year);
 
-            $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+            $this->zipWrite($zip, $map[$key], $xml);
         }
     }
 
@@ -527,7 +527,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'G1', $this->municipality);
         $xml = $this->setCellStr($xml, 'I1', (string)$this->year);
 
-        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$key], $xml);
     }
 
     private function writeNutStatusTool(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
@@ -572,7 +572,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'M1', (string)$this->year);
         $xml = $this->setCellStr($xml, 'O1', $this->period);
 
-        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$key], $xml);
     }
 
     private function writeDataExport(\ZipArchive $zip, array $map, array $counts, array $xmlCache): void
@@ -617,7 +617,7 @@ class EoptExport
             }
         }
 
-        $zip->addFromString($map[$sheetKey], $xml, \ZipArchive::FL_OVERWRITE);
+        $this->zipWrite($zip, $map[$sheetKey], $xml);
     }
 
     // ─── XML string helpers ────────────────────────────────────────────────────
@@ -787,6 +787,16 @@ class EoptExport
             return str_replace('<sheetData/>', '<sheetData>' . $newRows . '</sheetData>', $xml);
         }
         return str_replace('</sheetData>', $newRows . '</sheetData>', $xml);
+    }
+
+    /**
+     * Overwrite a ZIP entry in a PHP-version-safe way.
+     * ZipArchive::FL_OVERWRITE requires PHP 8.0+; deleteName+addFromString works everywhere.
+     */
+    private function zipWrite(\ZipArchive $zip, string $path, string $xml): void
+    {
+        $zip->deleteName($path);
+        $zip->addFromString($path, $xml);
     }
 
     /** Convert 1-based column number to Excel letter(s). e.g. 1→A, 27→AA, 703→AAA */
