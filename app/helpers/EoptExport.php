@@ -78,13 +78,14 @@ class EoptExport
             . ' children=' . count($children) . ' PHP=' . PHP_VERSION
             . ' sheetKeys=' . implode(',', array_keys($sheetMap)));
 
-        $this->writeSummary($zip, $sheetMap, $counts, $xmlCache);
-        $this->writeForm1A($zip, $sheetMap, $counts, $xmlCache);
-        $this->writeForm1B($zip, $sheetMap, $children, $xmlCache);
-        $this->writeLists($zip, $sheetMap, $children, $xmlCache);
-        $this->writeBNSPrintout($zip, $sheetMap, $children, $xmlCache);
-        $this->writeNutStatusTool($zip, $sheetMap, $children, $xmlCache);
-        $this->writeDataExport($zip, $sheetMap, $counts, $xmlCache);
+        error_log('eOPT: calling writeSummary'); $this->writeSummary($zip, $sheetMap, $counts, $xmlCache);
+        error_log('eOPT: calling writeForm1A');  $this->writeForm1A($zip, $sheetMap, $counts, $xmlCache);
+        error_log('eOPT: calling writeForm1B');  $this->writeForm1B($zip, $sheetMap, $children, $xmlCache);
+        error_log('eOPT: calling writeLists');   $this->writeLists($zip, $sheetMap, $children, $xmlCache);
+        error_log('eOPT: calling writeBNS');     $this->writeBNSPrintout($zip, $sheetMap, $children, $xmlCache);
+        error_log('eOPT: calling writeNut');     $this->writeNutStatusTool($zip, $sheetMap, $children, $xmlCache);
+        error_log('eOPT: calling writeDataExp'); $this->writeDataExport($zip, $sheetMap, $counts, $xmlCache);
+        error_log('eOPT: all done');
 
         $zip->close();
         return $tmp;
@@ -480,6 +481,7 @@ class EoptExport
                 $dataRows[$row] = $this->buildRow($row, $cells);
             }
 
+            error_log('eOPT List ' . $sheetName . ': filtered=' . count($filtered) . ' dataRows=' . count($dataRows));
             $xml = $this->replaceDataRows($xml, 9, 1008, $dataRows);
 
             // Restore header labels & values blanked by replaceDataRows step 1
@@ -527,7 +529,9 @@ class EoptExport
             ]);
         }
 
+        error_log('eOPT BNS: dataRows=' . count($dataRows) . ' xmlLen=' . strlen($xml));
         $xml = $this->replaceDataRows($xml, 8, 1007, $dataRows);
+        error_log('eOPT BNS: after replaceDataRows xmlLen=' . strlen($xml));
 
         // Restore header labels & values blanked by replaceDataRows step 1
         // Row 1: Barangay (D1), Municipality label (E1), Municipality (G1), Year (I1)
