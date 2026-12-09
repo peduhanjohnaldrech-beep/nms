@@ -71,6 +71,21 @@ class EoptExport
         return $tmp;
     }
 
+    // ─── Case-insensitive sheet key lookup ────────────────────────────────────
+
+    private function sheetKey(array $map, string $name): ?string
+    {
+        if (isset($map[$name])) return $name;
+        foreach (array_keys($map) as $k) {
+            if (strcasecmp($k, $name) === 0) return $k;
+        }
+        // Also try partial match (e.g. 'List_UW' matches 'list_uw' or 'List UW')
+        foreach (array_keys($map) as $k) {
+            if (stripos(str_replace([' ', '-'], '_', $k), str_replace([' ', '-'], '_', $name)) !== false) return $k;
+        }
+        return null;
+    }
+
     // ─── Sheet name → file path map ───────────────────────────────────────────
 
     private function getSheetFileMap(\ZipArchive $zip): array
@@ -224,8 +239,9 @@ class EoptExport
 
     private function writeSummary(\ZipArchive $zip, array $map, array $counts): void
     {
-        if (!isset($map['Summary'])) return;
-        $xml = $zip->getFromName($map['Summary']);
+        $key = $this->sheetKey($map, 'Summary');
+        if (!$key) return;
+        $xml = $zip->getFromName($map[$key]);
 
         // M/F input columns and their Total column (always fCol+1 alphabetically)
         $ageCols = [
@@ -288,13 +304,14 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'H1', $this->province);
         $xml = $this->setCellStr($xml, 'L1', $this->region);
 
-        $zip->addFromString($map['Summary'], $xml, \ZipArchive::FL_OVERWRITE);
+        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
     private function writeForm1A(\ZipArchive $zip, array $map, array $counts): void
     {
-        if (!isset($map['OPT_Form1A'])) return;
-        $xml = $zip->getFromName($map['OPT_Form1A']);
+        $key = $this->sheetKey($map, 'OPT_Form1A');
+        if (!$key) return;
+        $xml = $zip->getFromName($map[$key]);
 
         $ageRows = ['0-5'=>18,'6-11'=>21,'12-23'=>24,'24-35'=>27,'36-47'=>30,'48-59'=>33];
 
@@ -334,13 +351,14 @@ class EoptExport
         // IP groups row 11 — N11 is the input cell; AP11/BR11 are formulas =N11 and auto-populate
         $xml = $this->setCellStr($xml, 'N11', $this->ipGroups);
 
-        $zip->addFromString($map['OPT_Form1A'], $xml, \ZipArchive::FL_OVERWRITE);
+        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
     private function writeForm1B(\ZipArchive $zip, array $map, array $children): void
     {
-        if (!isset($map['OPT_Form1B'])) return;
-        $xml = $zip->getFromName($map['OPT_Form1B']);
+        $key = $this->sheetKey($map, 'OPT_Form1B');
+        if (!$key) return;
+        $xml = $zip->getFromName($map[$key]);
 
         $dataRows = [];
         foreach (array_values($children) as $i => $c) {
@@ -370,7 +388,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'C10', $this->province);
         $xml = $this->setCellStr($xml, 'C11', $this->region);
 
-        $zip->addFromString($map['OPT_Form1B'], $xml, \ZipArchive::FL_OVERWRITE);
+        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
     private function writeLists(\ZipArchive $zip, array $map, array $children): void
@@ -385,8 +403,9 @@ class EoptExport
         ];
 
         foreach ($filters as $sheetName => $filter) {
-            if (!isset($map[$sheetName])) continue;
-            $xml      = $zip->getFromName($map[$sheetName]);
+            $key = $this->sheetKey($map, $sheetName);
+            if (!$key) continue;
+            $xml      = $zip->getFromName($map[$key]);
             $filtered = array_values(array_filter($children, $filter));
 
             $dataRows = [];
@@ -451,14 +470,15 @@ class EoptExport
             $xml = $this->setCellStr($xml, 'C4', $this->municipality);
             $xml = $this->setCellStr($xml, 'E4', (string)$this->year);
 
-            $zip->addFromString($map[$sheetName], $xml, \ZipArchive::FL_OVERWRITE);
+            $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
         }
     }
 
     private function writeBNSPrintout(\ZipArchive $zip, array $map, array $children): void
     {
-        if (!isset($map['BNS_Printout'])) return;
-        $xml = $zip->getFromName($map['BNS_Printout']);
+        $key = $this->sheetKey($map, 'BNS_Printout');
+        if (!$key) return;
+        $xml = $zip->getFromName($map[$key]);
 
         $dataRows = [];
         foreach (array_values($children) as $i => $c) {
@@ -492,7 +512,7 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'G1', $this->municipality);
         $xml = $this->setCellStr($xml, 'I1', (string)$this->year);
 
-        $zip->addFromString($map['BNS_Printout'], $xml, \ZipArchive::FL_OVERWRITE);
+        $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
     private function writeNutStatusTool(\ZipArchive $zip, array $map, array $children): void
