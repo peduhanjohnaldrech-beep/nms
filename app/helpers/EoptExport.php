@@ -655,7 +655,8 @@ class EoptExport
      */
     private function buildRow(int $rowNum, array $cells): string
     {
-        $out = '<row r="' . $rowNum . '">';
+        // ht + customHeight override the sheet-level zeroHeight="1" so rows are visible
+        $out = '<row r="' . $rowNum . '" ht="15" customHeight="1">';
         foreach ($cells as $col => [$type, $val]) {
             $ref = $col . $rowNum;
             if ($type === 's') {
