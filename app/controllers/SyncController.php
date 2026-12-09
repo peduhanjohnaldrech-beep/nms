@@ -280,7 +280,7 @@ class SyncController extends ApiController
         }
 
         $this->success([
-            'id_map'  => $idMap,
+            'id_map'  => (object)$idMap,   // always encode as {} even when empty
             'results' => $results,
         ], 'Sync complete');
     }
