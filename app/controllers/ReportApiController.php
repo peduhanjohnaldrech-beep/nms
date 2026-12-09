@@ -413,19 +413,17 @@ class ReportApiController extends ApiController
     public function exportEopt(): void
     {
         $this->requireApiAuth();
-        $this->requirePermission('reports');
         ini_set('memory_limit', '512M');
 
         $tpl = BASE_PATH . '/storage/templates/eopt_slim.xlsx';
         if (!file_exists($tpl)) $this->error('eOPT template file not found on server', 404);
-        if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) $this->error('PhpSpreadsheet not available', 500);
 
         $year     = (int)($_GET['year']   ?? date('Y'));
         $period   = $_GET['period']       ?? '';
         $role     = strtolower($this->apiUser['role'] ?? '');
         $barangay = in_array($role, ['bhw','bns']) ? ($this->apiUser['barangay'] ?? '') : ($_GET['barangay'] ?? '');
 
-        $export = new \App\Exports\EoptExport($year, $period, $barangay);
+        $export = new \App\Helpers\EoptExport($year, $period, $barangay);
         $tmp    = $export->generate();
 
         $suffix   = $year . ($period ? '_'.$period : '') . ($barangay ? '_'.preg_replace('/[^A-Za-z0-9]/', '_', $barangay) : '');
@@ -443,19 +441,17 @@ class ReportApiController extends ApiController
     public function exportEoptRegion6(): void
     {
         $this->requireApiAuth();
-        $this->requirePermission('reports');
         ini_set('memory_limit', '512M');
 
         $tpl = BASE_PATH . '/storage/templates/eopt_region6.xltx';
         if (!file_exists($tpl)) $this->error('Region6 eOPT template file not found on server', 404);
-        if (!class_exists('\PhpOffice\PhpSpreadsheet\IOFactory')) $this->error('PhpSpreadsheet not available', 500);
 
         $year     = (int)($_GET['year']   ?? date('Y'));
         $period   = $_GET['period']       ?? '';
         $role     = strtolower($this->apiUser['role'] ?? '');
         $barangay = in_array($role, ['bhw','bns']) ? ($this->apiUser['barangay'] ?? '') : ($_GET['barangay'] ?? '');
 
-        $export = new \App\Exports\EoptRegion6Export($year, $period, $barangay);
+        $export = new \App\Helpers\EoptRegion6Export($year, $period, $barangay);
         $tmp    = $export->generate();
 
         $suffix   = $year . ($period ? '_'.$period : '') . ($barangay ? '_'.preg_replace('/[^A-Za-z0-9]/', '_', $barangay) : '');
