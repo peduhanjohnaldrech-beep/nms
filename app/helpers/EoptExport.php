@@ -61,7 +61,11 @@ class EoptExport
         $xmlCache = [];
         foreach ($sheetMap as $path) {
             $data = $zip->getFromName($path);
-            if ($data !== false) $xmlCache[$path] = $data;
+            if ($data !== false) {
+                // Strip zeroHeight="1" so all rows are visible in web-based viewers
+                $data = str_replace(' zeroHeight="1"', '', $data);
+                $xmlCache[$path] = $data;
+            }
         }
         $wbXml = $zip->getFromName('xl/workbook.xml');
 
