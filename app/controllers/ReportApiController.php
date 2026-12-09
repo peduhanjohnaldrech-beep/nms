@@ -262,11 +262,32 @@ class ReportApiController extends ApiController
         $this->requireApiAuth(); $user = $this->apiUser;
         $db     = Database::getInstance();
         $type   = $_GET['type']   ?? 'opt';
-        $format = $_GET['format'] ?? 'csv'; // csv | excel
+        $format = $_GET['format'] ?? 'csv'; // csv | excel | pdf
         $year   = (int)($_GET['year'] ?? date('Y'));
         $period = $_GET['period'] ?? '';
         $role   = strtolower($user['role'] ?? '');
         $brgy   = in_array($role, ['bhw','bns']) ? ($user['barangay'] ?? null) : ($_GET['barangay'] ?? null);
+
+        // OPT Excel / PDF → government-formatted output via OPTExport
+        if ($type === 'opt' && in_array($format, ['excel', 'pdf'])) {
+            ini_set('memory_limit', '512M');
+            $suffix = $year . ($period ? '_'.$period : '') . ($brgy ? '_'.preg_replace('/[^A-Za-z0-9]/', '_', $brgy) : '');
+            $export = new \App\Helpers\OPTExport($year, $period, $brgy ?? '');
+            if ($format === 'pdf') {
+                $tmp = $export->generatePDF();
+                header('Content-Type: application/pdf');
+                header("Content-Disposition: attachment; filename=\"OPT_{$suffix}.pdf\"");
+            } else {
+                $tmp = $export->generateExcel();
+                header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                header("Content-Disposition: attachment; filename=\"OPT_{$suffix}.xlsx\"");
+            }
+            header('Cache-Control: max-age=0');
+            header('Content-Length: ' . filesize($tmp));
+            readfile($tmp);
+            unlink($tmp);
+            exit;
+        }
 
         $bnsFilter = \App\Models\Beneficiary::BNS_SUBMITTED_FILTER;
         [$rows, $headers, $filename] = $this->buildExportData($db, $type, $year, $period, $brgy, $bnsFilter);
@@ -296,9 +317,10 @@ class ReportApiController extends ApiController
             $where = ["b.deleted_at IS NULL","b.validation_status='validated'",$bnsFilter,"a.validation_status='validated'","a.assessment_year=?"]; $params = [$year];
             if ($period) { $where[] = "a.period=?"; $params[] = $period; }
             if ($brgy)   { $where[] = "b.barangay=?"; $params[] = $brgy; }
-            $stmt = $db->prepare("SELECT a.*,b.last_name,b.first_name,b.barangay,b.sex,b.date_of_birth FROM assessments a JOIN beneficiaries b ON b.id=a.beneficiary_id WHERE ".implode(' AND ',$where)." ORDER BY b.barangay,b.last_name");
+            $stmt = $db->prepare("SELECT a.age_in_months,a.weight_kg,a.height_cm,a.nutritional_status,a.hfa_status,a.wflh_status,a.period,b.last_name,b.first_name,b.barangay,b.sex,b.purok_zone,b.mother_name FROM assessments a JOIN beneficiaries b ON b.id=a.beneficiary_id WHERE ".implode(' AND ',$where)." ORDER BY b.barangay,b.purok_zone,b.last_name");
             $stmt->execute($params);
-            return [$stmt->fetchAll(), ['Barangay','Last Name','First Name','DOB','Sex','Age (mo)','Weight (kg)','Height (cm)','WFA Z-Score','WFA Status','WFL/H Z-Score','WFL/H Status','MUAC (cm)','Period','Year'], "OPT_OperationTimbang_{$year}"];
+            $raw = $stmt->fetchAll(); $optRows = array_map(fn($r, $i) => array_merge(['_no' => $i + 1], $r), $raw, array_keys($raw));
+            return [$optRows, ['No.','Barangay','Purok/Zone','Mother\'s Name','Child\'s Full Name','Sex','Age (mos)','WFA Status','HFA Status','WFLH Status','Weight (kg)','Height (cm)'], "OPT_Form1B_{$year}"];
         }
 
         if ($type === 'dsp') {
@@ -341,7 +363,7 @@ class ReportApiController extends ApiController
     {
         $fmt = fn($d) => $d ? date('Y-m-d', strtotime($d)) : '';
         return match($type) {
-            'opt'      => [$row['barangay'],$row['last_name'],$row['first_name'],$fmt($row['date_of_birth']),$row['sex'],$row['age_in_months']??'',$row['weight_kg'],$row['height_cm']??'',$row['weight_for_age_zscore']??'',$row['nutritional_status'],$row['wflh_zscore']??'',$row['wflh_status']??'',$row['muac_cm']??'',$row['period'],$row['assessment_year']],
+            'opt'      => [$row['_no']??'',$row['barangay']??'',$row['purok_zone']??'',$row['mother_name']??'',trim(($row['first_name']??'').' '.($row['last_name']??'')),$row['sex']??'',$row['age_in_months']??'',$row['nutritional_status']??'',$row['hfa_status']??'',$row['wflh_status']??'',$row['weight_kg']??'',$row['height_cm']??''],
             'dsp'      => [$row['barangay'],$row['last_name'],$row['first_name'],$fmt($row['date_of_birth']),$fmt($row['enrollment_date']),$row['intervention_type']??'',$row['pre_weight_kg']??'',$row['post_weight_kg']??'',(isset($row['pre_weight_kg'],$row['post_weight_kg'])&&$row['pre_weight_kg']>0&&$row['post_weight_kg']>0)?round($row['post_weight_kg']-$row['pre_weight_kg'],2):'',$row['status'],$fmt($row['end_date']??''),$row['cycle_year']],
             'mns_vita' => [$row['barangay'],$row['last_name'],$row['first_name'],$fmt($row['date_of_birth']),$fmt($row['distribution_date']),$row['round'],$row['year'],$row['dosage_iu']??'',$row['capsule_color']??'',$row['administered_by']??''],
             'mns_mnp'  => [$row['barangay'],$row['last_name'],$row['first_name'],$fmt($row['date_of_birth']),$fmt($row['date_given']),$row['year'],$row['age_group']??'',$row['completed_routine']?'Yes':'No'],
