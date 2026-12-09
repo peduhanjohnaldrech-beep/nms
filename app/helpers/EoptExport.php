@@ -47,6 +47,9 @@ class EoptExport
         $zip = new \ZipArchive();
         $zip->open($tmp);
 
+        // Build sheet map FIRST (before any addFromString calls that break getFromName)
+        $sheetMap = $this->getSheetFileMap($zip);
+
         // Remove calcChain and force full recalculation on open.
         $zip->deleteName('xl/calcChain.xml');
         $wbXml = $zip->getFromName('xl/workbook.xml');
@@ -54,8 +57,6 @@ class EoptExport
             $wbXml = preg_replace('/<calcPr\b/', '<calcPr fullCalcOnLoad="1"', $wbXml, 1);
             $zip->addFromString('xl/workbook.xml', $wbXml, \ZipArchive::FL_OVERWRITE);
         }
-
-        $sheetMap = $this->getSheetFileMap($zip);
 
         [$counts, $children] = $this->fetchData();
 
