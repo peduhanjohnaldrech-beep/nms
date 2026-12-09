@@ -47,12 +47,21 @@ class EoptExport
         $zip = new \ZipArchive();
         $zip->open($tmp);
 
-        // Build sheet map FIRST (before any addFromString calls that break getFromName)
+        // ── Read EVERYTHING before any addFromString call ──────────────────────
+        // PHP's ZipArchive: after addFromString() on any entry, getFromName()
+        // returns false for all entries in the same session. So we cache all
+        // sheet XMLs upfront, then do all writes in a second pass.
         $sheetMap = $this->getSheetFileMap($zip);
 
-        // Remove calcChain and force full recalculation on open.
-        $zip->deleteName('xl/calcChain.xml');
+        $xmlCache = [];
+        foreach ($sheetMap as $path) {
+            $data = $zip->getFromName($path);
+            if ($data !== false) $xmlCache[$path] = $data;
+        }
         $wbXml = $zip->getFromName('xl/workbook.xml');
+
+        // ── Now safe to write (no more getFromName needed) ─────────────────────
+        $zip->deleteName('xl/calcChain.xml');
         if ($wbXml !== false) {
             $wbXml = preg_replace('/<calcPr\b/', '<calcPr fullCalcOnLoad="1"', $wbXml, 1);
             $zip->addFromString('xl/workbook.xml', $wbXml, \ZipArchive::FL_OVERWRITE);
@@ -60,13 +69,13 @@ class EoptExport
 
         [$counts, $children] = $this->fetchData();
 
-        $this->writeSummary($zip, $sheetMap, $counts);
-        $this->writeForm1A($zip, $sheetMap, $counts);
-        $this->writeForm1B($zip, $sheetMap, $children);
-        $this->writeLists($zip, $sheetMap, $children);
-        $this->writeBNSPrintout($zip, $sheetMap, $children);
-        $this->writeNutStatusTool($zip, $sheetMap, $children);
-        $this->writeDataExport($zip, $sheetMap, $counts);
+        $this->writeSummary($zip, $sheetMap, $counts, $xmlCache);
+        $this->writeForm1A($zip, $sheetMap, $counts, $xmlCache);
+        $this->writeForm1B($zip, $sheetMap, $children, $xmlCache);
+        $this->writeLists($zip, $sheetMap, $children, $xmlCache);
+        $this->writeBNSPrintout($zip, $sheetMap, $children, $xmlCache);
+        $this->writeNutStatusTool($zip, $sheetMap, $children, $xmlCache);
+        $this->writeDataExport($zip, $sheetMap, $counts, $xmlCache);
 
         $zip->close();
         return $tmp;
@@ -238,11 +247,12 @@ class EoptExport
 
     // ─── Sheet writers ─────────────────────────────────────────────────────────
 
-    private function writeSummary(\ZipArchive $zip, array $map, array $counts): void
+    private function writeSummary(\ZipArchive $zip, array $map, array $counts, array $xmlCache): void
     {
         $key = $this->sheetKey($map, 'Summary');
         if (!$key) return;
-        $xml = $zip->getFromName($map[$key]);
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
 
         // M/F input columns and their Total column (always fCol+1 alphabetically)
         $ageCols = [
@@ -308,11 +318,12 @@ class EoptExport
         $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
-    private function writeForm1A(\ZipArchive $zip, array $map, array $counts): void
+    private function writeForm1A(\ZipArchive $zip, array $map, array $counts, array $xmlCache): void
     {
         $key = $this->sheetKey($map, 'OPT_Form1A');
         if (!$key) return;
-        $xml = $zip->getFromName($map[$key]);
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
 
         $ageRows = ['0-5'=>18,'6-11'=>21,'12-23'=>24,'24-35'=>27,'36-47'=>30,'48-59'=>33];
 
@@ -355,11 +366,12 @@ class EoptExport
         $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
-    private function writeForm1B(\ZipArchive $zip, array $map, array $children): void
+    private function writeForm1B(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
     {
         $key = $this->sheetKey($map, 'OPT_Form1B');
         if (!$key) return;
-        $xml = $zip->getFromName($map[$key]);
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
 
         $dataRows = [];
         foreach (array_values($children) as $i => $c) {
@@ -392,7 +404,7 @@ class EoptExport
         $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
-    private function writeLists(\ZipArchive $zip, array $map, array $children): void
+    private function writeLists(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
     {
         $filters = [
             'List_UW'  => fn($c) => ($c['nutritional_status'] ?? '') === 'UW',
@@ -406,7 +418,8 @@ class EoptExport
         foreach ($filters as $sheetName => $filter) {
             $key = $this->sheetKey($map, $sheetName);
             if (!$key) continue;
-            $xml      = $zip->getFromName($map[$key]);
+            $xml = $xmlCache[$map[$key]] ?? '';
+            if ($xml === '') continue;
             $filtered = array_values(array_filter($children, $filter));
 
             $dataRows = [];
@@ -475,11 +488,12 @@ class EoptExport
         }
     }
 
-    private function writeBNSPrintout(\ZipArchive $zip, array $map, array $children): void
+    private function writeBNSPrintout(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
     {
         $key = $this->sheetKey($map, 'BNS_Printout');
         if (!$key) return;
-        $xml = $zip->getFromName($map[$key]);
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
 
         $dataRows = [];
         foreach (array_values($children) as $i => $c) {
@@ -516,14 +530,15 @@ class EoptExport
         $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
-    private function writeNutStatusTool(\ZipArchive $zip, array $map, array $children): void
+    private function writeNutStatusTool(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
     {
         $key = null;
         foreach (array_keys($map) as $k) {
             if (stripos($k, 'Nut_Status') !== false) { $key = $k; break; }
         }
         if (!$key) return;
-        $xml = $zip->getFromName($map[$key]);
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
 
         $dataRows = [];
         foreach (array_values($children) as $i => $c) {
@@ -560,7 +575,7 @@ class EoptExport
         $zip->addFromString($map[$key], $xml, \ZipArchive::FL_OVERWRITE);
     }
 
-    private function writeDataExport(\ZipArchive $zip, array $map, array $counts): void
+    private function writeDataExport(\ZipArchive $zip, array $map, array $counts, array $xmlCache): void
     {
         // Locate Data-Export sheet (may also be spelled "Data_Export" etc.)
         $sheetKey = null;
@@ -575,7 +590,8 @@ class EoptExport
         }
         if (!$sheetKey) return;
 
-        $xml = $zip->getFromName($map[$sheetKey]);
+        $xml = $xmlCache[$map[$sheetKey]] ?? '';
+        if ($xml === '') return;
 
         // Row 3, starting at column G (=7), has 156 cells:
         // For each age group, male then female, in this status order:
