@@ -26,7 +26,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
                 <label class="form-label small">Period</label>
                 <select name="period" class="form-select form-select-sm">
                     <option value="">All</option>
-                    <option value="January" <?= $period === 'January' ? 'selected' : '' ?>>January (Q1)</option>
+                    <option value="January" <?= $period === 'January' ? 'selected' : '' ?>>January</option>
                 </select>
             </div>
             <?php if (!empty($barangays)): ?>
