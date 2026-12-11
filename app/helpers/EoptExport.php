@@ -88,6 +88,7 @@ class EoptExport
         $this->writeLists($zip, $sheetMap, $children, $xmlCache);
         $this->writeBNSPrintout($zip, $sheetMap, $children, $xmlCache);
         $this->writeNutStatusTool($zip, $sheetMap, $children, $xmlCache);
+        $this->writeCleanUpdate($zip, $sheetMap, $children, $xmlCache);
         $this->writeDataExport($zip, $sheetMap, $counts, $xmlCache);
 
         $zip->close();
@@ -627,6 +628,39 @@ class EoptExport
         $xml = $this->setCellStr($xml, 'M1', (string)$this->year);
         $xml = $this->setCellStr($xml, 'O1', $this->period);
 
+        $this->zipWrite($zip, $map[$key], $xml);
+    }
+
+    private function writeCleanUpdate(\ZipArchive $zip, array $map, array $children, array $xmlCache): void
+    {
+        $key = $this->sheetKey($map, 'Clean&Update');
+        if (!$key) return;
+        $xml = $xmlCache[$map[$key]] ?? '';
+        if ($xml === '') return;
+
+        $dataRows = [];
+        foreach (array_values($children) as $i => $c) {
+            if ($i >= 1000) break;
+            $row = $i + 8;
+
+            $dob          = $c['date_of_birth']   ? \DateTime::createFromFormat('Y-m-d', $c['date_of_birth'])   : null;
+            $assessedDate = $c['assessment_date'] ? \DateTime::createFromFormat('Y-m-d', $c['assessment_date']) : null;
+
+            $dataRows[$row] = $this->buildRow($row, [
+                'A' => ['n', $i + 1],
+                'B' => ['s', $c['purok_zone'] ?? ''],
+                'C' => ['s', $this->motherName($c['mother_name'])],
+                'D' => ['s', $this->childName($c)],
+                'E' => ['s', ($c['is_indigenous_people'] ?? 0) ? 'YES' : 'NO'],
+                'F' => ['s', strtolower($c['sex']) === 'female' ? 'F' : 'M'],
+                'G' => ['s', $dob          ? $dob->format('m/d/Y')          : ''],
+                'H' => ['s', $assessedDate ? $assessedDate->format('m/d/Y') : ''],
+                'I' => ['n', $c['weight_kg'] !== null ? (float)$c['weight_kg'] : 0],
+                'J' => ['n', $c['height_cm'] !== null ? (float)$c['height_cm'] : 0],
+            ]);
+        }
+
+        $xml = $this->replaceDataRows($xml, 8, 1007, $dataRows);
         $this->zipWrite($zip, $map[$key], $xml);
     }
 

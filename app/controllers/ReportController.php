@@ -780,6 +780,8 @@ class ReportController extends Controller
         // Auto-filter
         $sheet->setAutoFilter("A1:{$lastCol}1");
 
+        while (ob_get_level()) ob_end_clean();
+
         header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         header("Content-Disposition: attachment; filename=\"{$filename}.xlsx\"");
         header('Cache-Control: max-age=0');
@@ -897,6 +899,9 @@ class ReportController extends Controller
         }
         $html .= '</table></body></html>';
 
+        // Clear any buffered output so PDF headers are sent cleanly
+        while (ob_get_level()) ob_end_clean();
+
         $dompdf = new \Dompdf\Dompdf(['defaultPaperSize' => 'legal', 'defaultPaperOrientation' => 'landscape']);
         $dompdf->loadHtml($html);
         $dompdf->render();
@@ -927,7 +932,6 @@ class ReportController extends Controller
                        SELECT id FROM assessments a2
                        WHERE a2.beneficiary_id = a.beneficiary_id
                          AND a2.assessment_year = a.assessment_year
-                         AND a2.period = a.period
                        ORDER BY a2.assessment_date DESC LIMIT 1
                    )
                  ORDER BY b.barangay, b.last_name"

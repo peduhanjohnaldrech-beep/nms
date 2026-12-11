@@ -104,7 +104,7 @@ $__canValidate = in_array($role, ['midwife','admin','nutritionist']);
 
 <div class="d-flex align-items-center justify-content-between my-3 no-print">
     <div class="d-flex align-items-center">
-        <a href="<?= APP_URL ?>/beneficiaries" class="btn btn-sm btn-outline-secondary me-3"><i class="bi bi-arrow-left"></i></a>
+        <a href="javascript:history.back()" class="btn btn-sm btn-outline-secondary me-3"><i class="bi bi-arrow-left"></i></a>
         <h4 class="mb-0"><i class="bi bi-person-circle me-2"></i>Beneficiary Profile</h4>
     </div>
     <button onclick="window.print()" class="btn btn-sm btn-outline-secondary">
