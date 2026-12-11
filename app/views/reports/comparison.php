@@ -49,13 +49,7 @@
                 <input type="number" id="cmp_year_b" name="year_b" class="form-control form-control-sm"
                        value="<?= $yearB ?>" min="2000" max="<?= date('Y') + 1 ?>">
             </div>
-            <div class="col-md-2">
-                <label for="cmp_period" class="form-label small mb-1">Period</label>
-                <select id="cmp_period" name="period" class="form-select form-select-sm">
-                    <option value="January" <?= ($period ?? 'January') === 'January' ? 'selected' : '' ?>>January</option>
-                    <option value="July"    <?= ($period ?? '') === 'July'    ? 'selected' : '' ?>>July</option>
-                </select>
-            </div>
+            <input type="hidden" name="period" value="January">
             <div class="col-md-3">
                 <label for="cmp_barangay" class="form-label small mb-1">Barangay</label>
                 <select id="cmp_barangay" name="barangay" class="form-select form-select-sm" onchange="this.form.submit()">

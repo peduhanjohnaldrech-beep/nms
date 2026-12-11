@@ -263,7 +263,6 @@ $exportQs = 'type=opt&year=' . $year . '&barangay=' . urlencode($barangay);
                         <th scope="col" title="Height-for-Age status">HFA<br><small class="fw-normal text-muted">status</small></th>
                         <th scope="col" title="Weight-for-Length/Height status">WFL/H<br><small class="fw-normal text-muted">status</small></th>
                         <th scope="col" title="Mid-Upper Arm Circumference">MUAC<br><small class="fw-normal text-muted">(cm)</small></th>
-                        <th scope="col">Period</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -292,7 +291,6 @@ $exportQs = 'type=opt&year=' . $year . '&barangay=' . urlencode($barangay);
                         <td><?= !empty($r['hfa_status'])  ? '<span class="badge status-' . strtolower($r['hfa_status'])  . '">' . $r['hfa_status']  . '</span>' : '<span class="text-muted">—</span>' ?></td>
                         <td><?= !empty($r['wflh_status']) ? '<span class="badge status-' . strtolower($r['wflh_status']) . '">' . $r['wflh_status'] . '</span>' : '<span class="text-muted">—</span>' ?></td>
                         <td class="text-center"><?= $r['muac_cm'] ?: '<span class="text-muted">—</span>' ?></td>
-                        <td class="text-muted small text-nowrap"><?= $r['period'] . ' ' . $r['assessment_year'] ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
