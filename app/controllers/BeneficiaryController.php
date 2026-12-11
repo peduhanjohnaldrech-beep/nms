@@ -559,7 +559,8 @@ class BeneficiaryController extends Controller
                 $errors[] = 'Beneficiary must be 0–59 months old. This child is ' . $ageMonths . ' months old.';
             }
         }
-        if (empty($data['sex']))       $errors[] = 'Sex is required.';
+        if (empty($data['sex']))         $errors[] = 'Sex is required.';
+        if (empty($data['mother_name'])) $errors[] = "Mother's name is required.";
         if (empty($data['barangay'])) {
             $errors[] = 'Barangay is required.';
         } else {

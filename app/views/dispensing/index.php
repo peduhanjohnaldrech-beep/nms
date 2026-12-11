@@ -4,14 +4,24 @@
 $monthNames   = ['','January','February','March','April','May','June','July','August','September','October','November','December'];
 $totalRecords = count($records);
 $uniqueBenes  = count(array_unique(array_column($records, 'beneficiary_id')));
-$mnsTotal     = count($mnpMonthRecords) + count($lnsMonthRecords) + count($vitaMonthRecords);
+$mnsTotal     = count($mnpMonthRecords) + count($lnsMonthRecords) + count($vitaMonthRecords) + count($dispensingMnsRecords ?? []);
 
 // Merge MNS monthly records into one list
 $mnsLog = [];
 foreach ($mnpMonthRecords  as $r) $mnsLog[] = array_merge($r, ['_type' => 'MNP',      '_color' => 'primary']);
 foreach ($lnsMonthRecords  as $r) $mnsLog[] = array_merge($r, ['_type' => 'LNS-SQ',   '_color' => 'success']);
 foreach ($vitaMonthRecords as $r) $mnsLog[] = array_merge($r, ['_type' => 'Vitamin A', '_color' => 'warning', 'age_group' => null]);
-usort($mnsLog, fn($a, $b) => strcmp($b['date_given'] ?? $b['date_given'], $a['date_given'] ?? $a['date_given']));
+foreach ($dispensingMnsRecords ?? [] as $r) {
+    $t = strtoupper(trim($r['supplement_type'] ?? ''));
+    $color = match(true) {
+        str_contains($t, 'MNP')     => 'primary',
+        str_contains($t, 'LNS')     => 'success',
+        str_contains($t, 'VITAMIN') || str_contains($t, 'VITA') => 'warning',
+        default                     => 'secondary',
+    };
+    $mnsLog[] = array_merge($r, ['_type' => $r['supplement_type'] ?? 'MNS', '_color' => $color, 'age_group' => null]);
+}
+usort($mnsLog, fn($a, $b) => strcmp($b['date_given'] ?? '', $a['date_given'] ?? ''));
 ?>
 
 <!-- Page Header -->

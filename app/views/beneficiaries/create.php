@@ -167,8 +167,8 @@ $userBrgy = \Core\Session::get('user_barangay', '');
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Mother's Name</label>
-                    <input type="text" name="mother_name" class="form-control"
+                    <label class="form-label">Mother's Name <span class="text-danger">*</span></label>
+                    <input type="text" name="mother_name" class="form-control" required
                            placeholder="Surname, First Name"
                            value="<?= htmlspecialchars($d['mother_name'] ?? '') ?>">
                 </div>

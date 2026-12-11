@@ -595,6 +595,7 @@ class BeneficiaryApiController extends ApiController
         if (empty($data['sex']) || !in_array($data['sex'], ['Male','Female']))
             $errors[] = 'sex must be Male or Female';
         if (empty($data['barangay']))     $errors[] = 'barangay is required';
+        if (empty($data['mother_name'])) $errors[] = 'mother_name is required';
         return $errors;
     }
 }

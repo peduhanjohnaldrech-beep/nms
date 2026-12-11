@@ -83,6 +83,21 @@ class DispensingController extends Controller
         $stmt->execute($vParams);
         $vitaMonthRecords = $stmt->fetchAll();
 
+        // Also include MNS records from dispensing_records (recorded via Dispensing Tracker)
+        $dWhere  = "YEAR(d.date_dispensed) = ? AND MONTH(d.date_dispensed) = ? AND LOWER(d.program) = 'mns'";
+        $dParams = [$year, $selectedMonth];
+        if ($barangay) { $dWhere .= ' AND b.barangay = ?';                   $dParams[] = $barangay; }
+        if ($purok)    { $dWhere .= ' AND LOWER(b.purok_zone) = LOWER(?)';   $dParams[] = $purok; }
+        $stmt = $db->prepare(
+            "SELECT d.id, d.beneficiary_id, d.date_dispensed AS date_given,
+                    d.supplement_type, d.quantity, d.unit,
+                    b.last_name, b.first_name, b.barangay, b.date_of_birth
+             FROM dispensing_records d JOIN beneficiaries b ON b.id = d.beneficiary_id
+             WHERE $dWhere ORDER BY d.date_dispensed, b.last_name"
+        );
+        $stmt->execute($dParams);
+        $dispensingMnsRecords = $stmt->fetchAll();
+
         $beneficiaryModel = new Beneficiary();
         $barangays        = $beneficiaryModel->getAllBarangays();
         $puroks           = $beneficiaryModel->getPuroksByBarangay($barangay);
@@ -116,9 +131,10 @@ class DispensingController extends Controller
             'isBhw'            => in_array(Session::get('user_role'), ['bhw', 'bns']),
             'dbError'          => $dbError,
             'selectedMonth'    => $selectedMonth,
-            'mnpMonthRecords'  => $mnpMonthRecords,
-            'lnsMonthRecords'  => $lnsMonthRecords,
-            'vitaMonthRecords' => $vitaMonthRecords,
+            'mnpMonthRecords'      => $mnpMonthRecords,
+            'lnsMonthRecords'      => $lnsMonthRecords,
+            'vitaMonthRecords'     => $vitaMonthRecords,
+            'dispensingMnsRecords' => $dispensingMnsRecords,
             'dueList'          => $dueList,
         ]);
     }
