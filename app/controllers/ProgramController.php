@@ -276,6 +276,22 @@ class ProgramController extends Controller
             $this->redirect('/programs/dsp');
         }
 
+        // Enforce biweekly gap
+        $dupCheck = Database::getInstance()->prepare(
+            "SELECT monitoring_date FROM dsp_monitoring
+             WHERE enrollment_id = ?
+               AND ABS(DATEDIFF(monitoring_date, ?)) < 14
+             ORDER BY monitoring_date DESC LIMIT 1"
+        );
+        $dupCheck->execute([$enrollmentId, $monitoringDate]);
+        $existing = $dupCheck->fetchColumn();
+        if ($existing) {
+            $days = abs((int)(new \DateTime($monitoringDate))->diff(new \DateTime($existing))->days);
+            Session::flash('error', "A monitoring record already exists on {$existing} ({$days} day(s) ago). Minimum 14-day gap required.");
+            $this->redirect('/programs/dsp');
+            return;
+        }
+
         $ageMonths = \DateHelper::ageInMonths($dob, $monitoringDate);
         $model     = new \App\Models\DspMonitoring();
         $model->createWithZScore([

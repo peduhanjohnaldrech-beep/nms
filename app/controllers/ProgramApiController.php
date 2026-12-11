@@ -279,16 +279,18 @@ class ProgramApiController extends ApiController
             ? (int)$data['age_in_months']
             : \DateHelper::ageInMonths($b['date_of_birth'], $monitoringDate);
 
-        // Enforce one check per month per enrollment
+        // Enforce one check per 14 days per enrollment (biweekly)
         $dupCheck = $db->prepare(
-            "SELECT COUNT(*) FROM dsp_monitoring
+            "SELECT monitoring_date FROM dsp_monitoring
              WHERE enrollment_id = ?
-               AND YEAR(monitoring_date)  = YEAR(?)
-               AND MONTH(monitoring_date) = MONTH(?)"
+               AND ABS(DATEDIFF(monitoring_date, ?)) < 14
+             ORDER BY monitoring_date DESC LIMIT 1"
         );
-        $dupCheck->execute([(int)$data['enrollment_id'], $monitoringDate, $monitoringDate]);
-        if ((int)$dupCheck->fetchColumn() > 0) {
-            $this->error('A monitoring record already exists for this enrollment this month.', 409);
+        $dupCheck->execute([(int)$data['enrollment_id'], $monitoringDate]);
+        $existing = $dupCheck->fetchColumn();
+        if ($existing) {
+            $days = abs((int)(new \DateTime($monitoringDate))->diff(new \DateTime($existing))->days);
+            $this->error("A monitoring record already exists on {$existing} ({$days} day(s) ago). Minimum 14-day gap required.", 409);
         }
 
         $model = new \App\Models\DspMonitoring();
