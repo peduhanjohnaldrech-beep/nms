@@ -335,12 +335,19 @@ usort($mnsLog, fn($a, $b) => strcmp($b['date_given'] ?? '', $a['date_given'] ?? 
         <!-- Filters -->
         <div class="border-bottom px-3 py-2">
             <form method="get" action="<?= APP_URL ?>/dispensing#mns" class="row g-2 align-items-end">
-                <input type="hidden" name="year" value="<?= $year ?>">
                 <div class="col-auto">
                     <label class="form-label small mb-1 fw-semibold">Month</label>
                     <select name="month" class="form-select form-select-sm" style="width:auto">
                         <?php for ($m = 1; $m <= 12; $m++): ?>
-                        <option value="<?= $m ?>" <?= $m === $selectedMonth ? 'selected' : '' ?>><?= $monthNames[$m] ?> <?= $year ?></option>
+                        <option value="<?= $m ?>" <?= $m === $selectedMonth ? 'selected' : '' ?>><?= $monthNames[$m] ?></option>
+                        <?php endfor; ?>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label small mb-1 fw-semibold">Year</label>
+                    <select name="year" class="form-select form-select-sm" style="width:auto">
+                        <?php for ($y = (int)date('Y') - 1; $y <= (int)date('Y') + 1; $y++): ?>
+                        <option value="<?= $y ?>" <?= $y === $year ? 'selected' : '' ?>><?= $y ?></option>
                         <?php endfor; ?>
                     </select>
                 </div>

@@ -139,7 +139,6 @@ $monthNames = ['','January','February','March','April','May','June','July','Augu
     <div class="card-body py-2">
         <form method="get" class="row g-2 align-items-end">
             <input type="hidden" name="tab" value="monthly">
-            <input type="hidden" name="year" value="<?= $year ?>">
             <?php if (!$isBhw): ?>
             <input type="hidden" name="barangay" value="<?= htmlspecialchars($barangay) ?>">
             <?php endif; ?>
@@ -148,6 +147,14 @@ $monthNames = ['','January','February','March','April','May','June','July','Augu
                 <select name="month" class="form-select form-select-sm" onchange="this.form.submit()">
                     <?php for ($m = 1; $m <= 12; $m++): ?>
                     <option value="<?= $m ?>" <?= $m === $selectedMonth ? 'selected' : '' ?>><?= $monthNames[$m] ?></option>
+                    <?php endfor; ?>
+                </select>
+            </div>
+            <div class="col-auto">
+                <label class="form-label small">Year</label>
+                <select name="year" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <?php for ($y = (int)date('Y') + 1; $y >= 2020; $y--): ?>
+                    <option value="<?= $y ?>" <?= $y === $year ? 'selected' : '' ?>><?= $y ?></option>
                     <?php endfor; ?>
                 </select>
             </div>
