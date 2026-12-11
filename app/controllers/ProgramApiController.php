@@ -46,7 +46,24 @@ class ProgramApiController extends ApiController
             if (isset($counts[$s])) $counts[$s]++;
         }
 
-        $this->success(['assessments' => $rows, 'counts' => $counts, 'year' => $year, 'period' => $period]);
+        // Not-yet-weighed: eligible (0–59 months) with no assessment this year
+        $nywWhere  = ["b.deleted_at IS NULL", "b.validation_status = 'validated'", $bnsFilter,
+                      'TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) BETWEEN 0 AND 59',
+                      'b.id NOT IN (SELECT beneficiary_id FROM assessments WHERE assessment_year = ?)'];
+        $nywParams = [$year];
+        if ($brgy) { $nywWhere[] = 'b.barangay = ?'; $nywParams[] = $brgy; }
+        $nywStmt = $db->prepare(
+            "SELECT b.id, b.last_name, b.first_name, b.date_of_birth, b.sex, b.barangay,
+                    TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) AS age_months
+             FROM beneficiaries b
+             WHERE " . implode(' AND ', $nywWhere) . "
+             ORDER BY b.barangay, b.last_name"
+        );
+        $nywStmt->execute($nywParams);
+        $notYetWeighed = $nywStmt->fetchAll();
+
+        $this->success(['assessments' => $rows, 'counts' => $counts, 'year' => $year, 'period' => $period,
+                        'not_yet_weighed' => $notYetWeighed]);
     }
 
     public function mns(): void
