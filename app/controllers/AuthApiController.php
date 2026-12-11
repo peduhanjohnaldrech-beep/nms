@@ -190,6 +190,8 @@ class AuthApiController extends ApiController
         $expiresAt = date('Y-m-d H:i:s', strtotime('+30 days'));
 
         $db = Database::getInstance();
+        $db->prepare('DELETE FROM api_tokens WHERE user_id = ? AND expires_at < NOW()')
+           ->execute([$user['id']]);
         $db->prepare('INSERT INTO api_tokens (user_id, token, device_name, expires_at) VALUES (?, ?, ?, ?)')
            ->execute([$user['id'], $token, $deviceName, $expiresAt]);
 
