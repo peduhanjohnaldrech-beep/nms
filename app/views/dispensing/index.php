@@ -311,6 +311,7 @@ usort($mnsLog, fn($a, $b) => strcmp($b['date_given'] ?? '', $a['date_given'] ?? 
                             <?= $d['last_dispensed'] ? \DateHelper::formatDate($d['last_dispensed'], 'M j, Y') : '<span class="text-danger">Never</span>' ?>
                         </td>
                         <td class="pe-3 text-end">
+                            <?php if (strtolower(\Core\Session::get('user_role', '')) !== 'admin'): ?>
                             <button type="button" class="btn btn-sm btn-primary"
                                 onclick="openQuickDisp(<?= htmlspecialchars(json_encode([
                                     'beneficiary_id' => $d['beneficiary_id'],
@@ -320,6 +321,7 @@ usort($mnsLog, fn($a, $b) => strcmp($b['date_given'] ?? '', $a['date_given'] ?? 
                                 ]), ENT_QUOTES) ?>)">
                                 <i class="bi bi-plus-circle me-1"></i>Dispense
                             </button>
+                            <?php endif; ?>
                         </td>
                     </tr>
                     <?php endforeach; ?>
