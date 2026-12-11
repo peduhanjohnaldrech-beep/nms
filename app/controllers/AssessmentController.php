@@ -95,13 +95,18 @@ class AssessmentController extends Controller
             } else {
                 $flashMsg = 'Assessment recorded. ' . implode(' | ', $parts);
                 $enrollmentModel = new ProgramEnrollment();
-                $activeDsp = $enrollmentModel->getActiveDSPEnrollment($bid);
-                if ($activeDsp) {
-                    $newWfa  = $saved['nutritional_status'] ?? '';
-                    $newWflh = $saved['wflh_status'] ?? '';
-                    if (!in_array($newWfa, ['SUW', 'UW']) && !in_array($newWflh, ['SW', 'MW'])) {
-                        $flashMsg .= ' â€” <strong class="text-success">This child\'s nutritional status is now Normal. '
-                            . 'Consider discharging them from DSP.</strong>';
+                $autoEnrolled    = $enrollmentModel->autoEnrollDSP((int)$saved['id']);
+                if ($autoEnrolled) {
+                    $flashMsg .= ' — <strong class=”text-warning”>Child auto-enrolled in DSP.</strong>';
+                } else {
+                    $activeDsp = $enrollmentModel->getActiveDSPEnrollment($bid);
+                    if ($activeDsp) {
+                        $newWfa  = $saved['nutritional_status'] ?? '';
+                        $newWflh = $saved['wflh_status'] ?? '';
+                        if (!in_array($newWfa, ['SUW', 'UW']) && !in_array($newWflh, ['SW', 'MW'])) {
+                            $flashMsg .= ' — <strong class=”text-success”>This child\'s nutritional status is now Normal. '
+                                . 'Consider discharging them from DSP.</strong>';
+                        }
                     }
                 }
                 Session::flash('success', $flashMsg);

@@ -170,9 +170,8 @@
 
 <!-- Eligible -->
 <div class="card border-0 shadow-sm mb-3">
-    <div class="card-header fw-semibold d-flex align-items-center justify-content-between"
-         style="cursor:pointer" data-bs-toggle="collapse" data-bs-target="#eligibleCollapse">
-        <span>
+    <div class="card-header fw-semibold d-flex align-items-center justify-content-between">
+        <span style="cursor:pointer" data-bs-toggle="collapse" data-bs-target="#eligibleCollapse">
             <i class="bi bi-exclamation-triangle me-2 text-warning"></i>
             Eligible for DSP
             <span class="badge bg-warning text-dark ms-2"><?= count($eligible) ?></span>
@@ -180,7 +179,7 @@
         </span>
         <div class="d-flex align-items-center gap-2">
             <?php if (!empty($eligible)): ?>
-            <form action="<?= APP_URL ?>/programs/dsp/enroll-all" method="post" class="d-inline" onclick="event.stopPropagation()">
+            <form action="<?= APP_URL ?>/programs/dsp/enroll-all" method="post" class="d-inline">
                 <?= \Core\Session::csrfField() ?>
                 <button type="button" class="btn btn-sm btn-warning confirm-trigger"
                         data-confirm-title="Enroll All Eligible"
@@ -191,7 +190,7 @@
                 </button>
             </form>
             <?php endif; ?>
-            <i class="bi bi-chevron-down small"></i>
+            <i class="bi bi-chevron-down small" style="cursor:pointer" data-bs-toggle="collapse" data-bs-target="#eligibleCollapse"></i>
         </div>
     </div>
     <div class="collapse <?= !empty($eligible) ? 'show' : '' ?>" id="eligibleCollapse">
