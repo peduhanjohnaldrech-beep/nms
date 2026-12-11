@@ -88,7 +88,7 @@
         </a>
     </div>
     <div class="col-6 col-xl-2">
-        <a href="<?= APP_URL ?>/beneficiaries?age_status=active" class="text-decoration-none" aria-label="<?= number_format($notAssessedCount) ?> Not Yet Assessed this <?= $periodLabel ?> <?= $currentYear ?> period">
+        <a href="<?= APP_URL ?>/beneficiaries?age_status=active" class="text-decoration-none" aria-label="<?= number_format($notAssessedCount) ?> Not Yet Assessed this <?= $currentYear ?>">
         <div class="card border-0 shadow-sm h-100 card-hover <?= $notAssessedCount > 0 ? 'border-warning border-2' : '' ?>">
             <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0" style="width:44px;height:44px" aria-hidden="true">
@@ -97,7 +97,7 @@
                 <div>
                     <div class="fs-3 fw-bold lh-1 text-warning" aria-hidden="true"><?= number_format($notAssessedCount) ?></div>
                     <div class="text-muted small mt-1">Not Yet Assessed</div>
-                    <div class="text-muted" style="font-size:0.7rem;" aria-hidden="true"><?= $periodLabel ?> <?= $currentYear ?></div>
+                    <div class="text-muted" style="font-size:0.7rem;" aria-hidden="true"><?= $currentYear ?></div>
                 </div>
             </div>
         </div>

@@ -303,7 +303,7 @@
                             <span class="badge bg-info text-dark"><?= htmlspecialchars($a['intervention_type']) ?></span>
                             <?php else: ?>—<?php endif; ?>
                         </td>
-                        <td>
+                        <td class="text-nowrap">
                             <?php if (!empty($a['nutritional_status'])): ?>
                             <span class="text-muted small me-1">WFA:</span><span class="badge status-<?= strtolower($a['nutritional_status']) ?>"><?= $a['nutritional_status'] ?></span>
                             <?php endif; ?>

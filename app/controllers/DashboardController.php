@@ -55,9 +55,7 @@ class DashboardController extends Controller
 
         // For-follow-up count (worsened between last two assessments)
         // Beneficiaries not yet assessed in the current OPT period
-        $currentMonth  = (int)date('n');
         $currentYear   = (int)date('Y');
-        $periodLabel   = $currentMonth <= 6 ? 'January' : 'July';
         $cutoffDob     = date('Y-m-d', strtotime('-59 months'));
 
         $stmt = $db->prepare(
@@ -70,7 +68,6 @@ class DashboardController extends Controller
                 SELECT 1 FROM assessments a
                 WHERE a.beneficiary_id = b.id
                   AND a.assessment_year = $currentYear
-                  AND a.period = '$periodLabel'
              )"
         );
         $stmt->execute($bParams);
@@ -195,7 +192,6 @@ class DashboardController extends Controller
             'mnsCoverage'                 => $mnsCoverage,
             'followupCount'               => $followupCount,
             'notAssessedCount'            => $notAssessedCount,
-            'periodLabel'                 => $periodLabel,
             'currentYear'                 => $currentYear,
             'statusData'                  => $statusData,
             'trendData'                   => $trendData,

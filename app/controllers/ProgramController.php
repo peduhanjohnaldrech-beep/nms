@@ -35,7 +35,6 @@ class ProgramController extends Controller
         $this->requirePermission('programs');
 
         $year     = (int)($_GET['year']     ?? date('Y'));
-        $period   = $_GET['period']         ?? '';
         $barangay = trim($_GET['barangay']  ?? '');
         $purok    = trim($_GET['purok']     ?? '');
 
@@ -45,13 +44,12 @@ class ProgramController extends Controller
             $barangay = Session::get('user_barangay', '');
         }
 
-        $statusData = (new Assessment())->getNutritionalStatus($year, $period);
+        $statusData = (new Assessment())->getNutritionalStatus($year, '');
 
         $db     = Database::getInstance();
         $params = [$year];
         $where  = 'a.assessment_year = ?';
 
-        if ($period)     { $where .= ' AND a.period = ?';                       $params[] = $period; }
         if ($barangay)   { $where .= ' AND b.barangay = ?';                     $params[] = $barangay; }
         if ($purok)      { $where .= ' AND LOWER(b.purok_zone) = LOWER(?)';     $params[] = $purok; }
 
@@ -66,7 +64,6 @@ class ProgramController extends Controller
                  SELECT id FROM assessments
                  WHERE beneficiary_id = a.beneficiary_id
                    AND assessment_year = a.assessment_year
-                   AND period = a.period
                  ORDER BY assessment_date DESC, id DESC
                  LIMIT 1
                )
@@ -89,11 +86,9 @@ class ProgramController extends Controller
         $eligStmt->execute($eligibleParams);
         $totalEligible = (int)$eligStmt->fetchColumn();
 
-        // Not yet weighed: eligible but no assessment this period/year
+        // Not yet weighed: eligible but no assessment this year
         $nywParams    = $eligibleParams;
         $nywParams[]  = $year;
-        $periodClause = '';
-        if ($period) { $periodClause = ' AND a.period = ?'; $nywParams[] = $period; }
         $nywStmt = $db->prepare(
             "SELECT b.id, b.last_name, b.first_name, b.barangay, b.sex, b.date_of_birth,
                     TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) AS age_months
@@ -101,7 +96,7 @@ class ProgramController extends Controller
              WHERE $eligibleWhere
              AND TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) <= 59
              AND b.id NOT IN (
-                 SELECT a.beneficiary_id FROM assessments a WHERE a.assessment_year = ?$periodClause
+                 SELECT a.beneficiary_id FROM assessments a WHERE a.assessment_year = ?
              )
              ORDER BY b.barangay, b.last_name"
         );
@@ -116,7 +111,6 @@ class ProgramController extends Controller
             'rows'           => $rows,
             'statusData'     => $statusData,
             'year'           => $year,
-            'period'         => $period,
             'totalEligible'  => $totalEligible,
             'notYetWeighed'  => $notYetWeighed,
             'barangays'      => $barangays,

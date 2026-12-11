@@ -30,7 +30,7 @@
 <div class="d-none d-print-block text-center mb-3">
     <h5 class="mb-0 fw-bold">YEAR-OVER-YEAR COMPARISON REPORT</h5>
     <div class="small">
-        Year A: <?= $yearA ?> vs Year B: <?= $yearB ?> — <?= htmlspecialchars($period ?? 'January') ?> Period
+        Year A: <?= $yearA ?> vs Year B: <?= $yearB ?>
         <?php if ($barangay): ?> &nbsp;|&nbsp; Barangay: <?= htmlspecialchars($barangay) ?><?php endif; ?>
         &nbsp;|&nbsp; Printed: <?= date('F j, Y') ?>
     </div>
@@ -49,7 +49,6 @@
                 <input type="number" id="cmp_year_b" name="year_b" class="form-control form-control-sm"
                        value="<?= $yearB ?>" min="2000" max="<?= date('Y') + 1 ?>">
             </div>
-            <input type="hidden" name="period" value="January">
             <div class="col-md-3">
                 <label for="cmp_barangay" class="form-label small mb-1">Barangay</label>
                 <select id="cmp_barangay" name="barangay" class="form-select form-select-sm" onchange="this.form.submit()">
@@ -79,7 +78,7 @@
             </div>
             <div class="col text-end d-flex gap-1 justify-content-end align-items-end">
                 <span class="text-muted small me-1">Export:</span>
-                <a href="?year_a=<?= $yearA ?>&year_b=<?= $yearB ?>&period=<?= urlencode($period ?? 'January') ?>&barangay=<?= urlencode($barangay) ?>&purok=<?= urlencode($purok ?? '') ?>&export=excel"
+                <a href="?year_a=<?= $yearA ?>&year_b=<?= $yearB ?>&barangay=<?= urlencode($barangay) ?>&purok=<?= urlencode($purok ?? '') ?>&export=excel"
                    class="btn btn-sm btn-success"><i class="bi bi-file-earmark-excel me-1" aria-hidden="true"></i>Excel</a>
             </div>
         </form>
@@ -117,7 +116,7 @@ endif;
 
 <div class="alert alert-light border mb-3 py-2 px-3 small">
     <i class="bi bi-info-circle me-1 text-primary" aria-hidden="true"></i>
-    Comparing OPT <strong><?= htmlspecialchars($period ?? 'January') ?></strong> results: <strong><?= $yearA ?></strong> vs <strong><?= $yearB ?></strong>.
+    Comparing OPT results: <strong><?= $yearA ?></strong> vs <strong><?= $yearB ?></strong>.
     A <span class="text-success fw-semibold"><i class="bi bi-arrow-down-short" aria-hidden="true"></i>negative change</span> means malnutrition rate <strong>decreased</strong> (improved).
     A <span class="text-danger fw-semibold"><i class="bi bi-arrow-up-short" aria-hidden="true"></i>positive change</span> means it <strong>increased</strong> (worsened).
 </div>
@@ -126,7 +125,7 @@ endif;
 <div class="card border-0 shadow-sm">
     <div class="card-body text-center text-muted py-5">
         <i class="bi bi-clipboard2-x fs-3 d-block mb-2" aria-hidden="true"></i>
-        No OPT data found for <?= $yearA ?> or <?= $yearB ?> (<?= htmlspecialchars($period ?? 'January') ?> period). Try selecting a different period or year.
+        No OPT data found for <?= $yearA ?> or <?= $yearB ?>. Try selecting different years.
     </div>
 </div>
 <?php else:

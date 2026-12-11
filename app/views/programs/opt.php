@@ -22,13 +22,6 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
                 <input type="number" name="year" class="form-control form-control-sm"
                        value="<?= $year ?>" min="2000" max="<?= date('Y') + 1 ?>">
             </div>
-            <div class="col-md-2">
-                <label class="form-label small">Period</label>
-                <select name="period" class="form-select form-select-sm">
-                    <option value="">All</option>
-                    <option value="January" <?= $period === 'January' ? 'selected' : '' ?>>January</option>
-                </select>
-            </div>
             <?php if (!empty($barangays)): ?>
             <div class="col-md-2">
                 <label class="form-label small">Barangay</label>
@@ -57,7 +50,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
             <div class="col-auto">
                 <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-search me-1"></i>Filter</button>
                 <?php if ($filterBarangay !== '' || $filterPurok !== ''): ?>
-                <a href="?year=<?= $year ?>&period=<?= urlencode($period) ?>" class="btn btn-sm btn-outline-secondary ms-1">
+                <a href="?year=<?= $year ?>" class="btn btn-sm btn-outline-secondary ms-1">
                     <i class="bi bi-x-circle me-1"></i>Clear
                 </a>
                 <?php endif; ?>
@@ -65,7 +58,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
             <div class="col-auto ms-auto">
                 <?php $exportExtra = ($filterBarangay !== '' ? '&barangay=' . urlencode($filterBarangay) : '')
                                    . ($filterPurok    !== '' ? '&purok='    . urlencode($filterPurok)    : ''); ?>
-                <a href="<?= APP_URL ?>/reports/export?type=opt&format=excel&year=<?= $year ?>&period=<?= urlencode($period) ?><?= $exportExtra ?>" class="btn btn-sm btn-success">
+                <a href="<?= APP_URL ?>/reports/export?type=opt&format=excel&year=<?= $year ?><?= $exportExtra ?>" class="btn btn-sm btn-success">
                     <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
                 </a>
             </div>
@@ -92,7 +85,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
     <div class="col-md-4">
         <div class="card border-0 shadow-sm text-center py-3">
             <div class="fs-2 fw-bold text-success"><?= $weighed ?></div>
-            <div class="text-muted small">Weighed <?= $period ? "($period $year)" : "($year)" ?></div>
+            <div class="text-muted small">Weighed (<?= $year ?>)</div>
         </div>
     </div>
     <div class="col-md-4">
@@ -112,7 +105,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
     <div class="card-header fw-semibold text-warning">
         <i class="bi bi-exclamation-circle me-2"></i>Not Yet Weighed
         <span class="badge bg-warning text-dark ms-2"><?= count($notYetWeighed) ?></span>
-        <span class="text-muted fw-normal small ms-2">— eligible children with no assessment for <?= $period ? "$period $year" : $year ?></span>
+        <span class="text-muted fw-normal small ms-2">— eligible children with no assessment for <?= $year ?></span>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -196,7 +189,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
                 <thead class="table-light">
                     <tr>
                         <th>Name</th><th>Barangay</th><th>Sex</th><th>Age (mo)</th>
-                        <th>Wt / Ht</th><th>WFA</th><th>HFA</th><th>WFL/H</th><th>Period</th>
+                        <th>Wt / Ht</th><th>WFA</th><th>HFA</th><th>WFL/H</th><th>Year</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -219,7 +212,7 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
                         <td><span class="badge status-<?= strtolower($r['nutritional_status']) ?>"><?= $r['nutritional_status'] ?></span></td>
                         <td><?= !empty($r['hfa_status']) ? '<span class="badge status-' . strtolower($r['hfa_status']) . '">' . $r['hfa_status'] . '</span>' : '—' ?></td>
                         <td><?= !empty($r['wflh_status']) ? '<span class="badge status-' . strtolower($r['wflh_status']) . '">' . $r['wflh_status'] . '</span>' : '—' ?></td>
-                        <td><?= htmlspecialchars($r['period'] . ' ' . $r['assessment_year']) ?></td>
+                        <td><?= htmlspecialchars($r['assessment_year']) ?></td>
                     </tr>
                     <?php endforeach; ?>
                 </tbody>
