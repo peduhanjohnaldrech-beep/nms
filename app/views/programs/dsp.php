@@ -94,17 +94,22 @@
 <!-- Ready to Discharge (shown only when relevant) -->
 <?php if (!empty($readyToDischarge)): ?>
 <div class="card border-0 shadow-sm mb-3 border-start border-4 border-success">
-    <div class="card-header bg-success bg-opacity-10 text-success fw-semibold d-flex justify-content-between align-items-center">
+    <div class="card-header bg-success bg-opacity-10 text-success fw-semibold d-flex justify-content-between align-items-center"
+         style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#readyToDischargeCollapse" aria-expanded="true">
         <span>
             <i class="bi bi-arrow-up-circle me-2"></i>
             Ready to Discharge
             <span class="badge bg-success ms-2"><?= count($readyToDischarge) ?></span>
             <span class="fw-normal small ms-1 text-success opacity-75">— 2 consecutive normal assessments + MUAC recorded</span>
         </span>
-        <a href="<?= APP_URL ?>/reports/export?type=dsp_ready&format=excel" class="btn btn-sm btn-success">
-            <i class="bi bi-file-earmark-excel me-1"></i>Export
-        </a>
+        <div class="d-flex align-items-center gap-2">
+            <a href="<?= APP_URL ?>/reports/export?type=dsp_ready&format=excel" class="btn btn-sm btn-success" onclick="event.stopPropagation()">
+                <i class="bi bi-file-earmark-excel me-1"></i>Export
+            </a>
+            <i class="bi bi-chevron-up collapse-chevron" id="readyChevron"></i>
+        </div>
     </div>
+    <div class="collapse show" id="readyToDischargeCollapse">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-sm mb-0 align-middle">
@@ -247,16 +252,22 @@
         </div>
         <?php endif; ?>
     </div>
+    </div><!-- /#readyToDischargeCollapse -->
 </div>
 
 <!-- Active Enrollments -->
 <div class="card border-0 shadow-sm mb-3 border-start border-4 border-success">
-    <div class="card-header fw-semibold d-flex align-items-center gap-2">
-        <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
-        <span>Active Enrollments</span>
-        <span class="badge bg-success ms-1"><?= count($active) ?></span>
-        <span class="fw-normal small text-muted ms-1">— currently enrolled in DSP</span>
+    <div class="card-header fw-semibold d-flex align-items-center justify-content-between"
+         style="cursor:pointer;" data-bs-toggle="collapse" data-bs-target="#activeEnrollCollapse" aria-expanded="true">
+        <div class="d-flex align-items-center gap-2">
+            <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+            <span>Active Enrollments</span>
+            <span class="badge bg-success ms-1"><?= count($active) ?></span>
+            <span class="fw-normal small text-muted ms-1">— currently enrolled in DSP</span>
+        </div>
+        <i class="bi bi-chevron-up collapse-chevron" id="activeChevron"></i>
     </div>
+    <div class="collapse show" id="activeEnrollCollapse">
     <div class="card-body p-0">
         <div class="table-responsive">
             <table class="table table-sm mb-0 align-middle">
@@ -443,6 +454,7 @@
             </table>
         </div>
     </div>
+    </div><!-- /#activeEnrollCollapse -->
 </div>
 
 <!-- History -->
@@ -808,5 +820,17 @@ document.getElementById('editModal').addEventListener('show.bs.modal', function(
     document.getElementById('editPreWeight').value       = btn.dataset.pre  || '';
     document.getElementById('editPostWeight').value      = btn.dataset.post || '';
     document.getElementById('editIntervention').value    = btn.dataset.intervention || '';
+});
+
+// Rotate chevrons on collapse toggle
+[
+    ['readyToDischargeCollapse', 'readyChevron'],
+    ['activeEnrollCollapse',     'activeChevron'],
+].forEach(([collapseId, chevronId]) => {
+    const el = document.getElementById(collapseId);
+    const ch = document.getElementById(chevronId);
+    if (!el || !ch) return;
+    el.addEventListener('show.bs.collapse',  () => { ch.classList.replace('bi-chevron-down', 'bi-chevron-up'); });
+    el.addEventListener('hide.bs.collapse',  () => { ch.classList.replace('bi-chevron-up',   'bi-chevron-down'); });
 });
 </script>
