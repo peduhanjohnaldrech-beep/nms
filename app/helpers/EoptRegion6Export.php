@@ -150,7 +150,6 @@ class EoptRegion6Export
                    SELECT id FROM assessments a2
                    WHERE a2.beneficiary_id = a.beneficiary_id
                      AND a2.assessment_year = a.assessment_year
-                     AND a2.period = a.period
                    ORDER BY a2.assessment_date DESC LIMIT 1
                )
              ORDER BY b.last_name, b.first_name"

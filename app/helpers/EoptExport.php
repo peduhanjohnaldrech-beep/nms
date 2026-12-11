@@ -155,7 +155,8 @@ class EoptExport
         if ($this->barangay) { $where .= ' AND b.barangay = ?'; $params[] = $this->barangay; }
 
         $stmt = $this->db->prepare(
-            "SELECT b.last_name, b.first_name, b.mother_name, b.purok_zone,
+            "SELECT b.id AS beneficiary_id,
+                    b.last_name, b.first_name, b.mother_name, b.purok_zone,
                     b.sex, b.date_of_birth, b.is_indigenous_people, b.ip_group,
                     b.city_municipality, b.province, b.region,
                     a.age_in_months, a.weight_kg, a.height_cm,
@@ -168,13 +169,39 @@ class EoptExport
                    SELECT id FROM assessments a2
                    WHERE a2.beneficiary_id = a.beneficiary_id
                      AND a2.assessment_year = a.assessment_year
-                     AND a2.period = a.period
                    ORDER BY a2.assessment_date DESC LIMIT 1
                )
              ORDER BY b.last_name, b.first_name"
         );
         $stmt->execute($params);
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        // Fetch DSP follow-up dates per beneficiary
+        $followupDates = [];
+        $beneIds = array_unique(array_column($rows, 'beneficiary_id'));
+        if (!empty($beneIds)) {
+            $ph = implode(',', array_fill(0, count($beneIds), '?'));
+            $fStmt = $this->db->prepare(
+                "SELECT pe.beneficiary_id, dm.monitoring_date
+                 FROM dsp_monitoring dm
+                 JOIN program_enrollments pe ON pe.id = dm.enrollment_id
+                 WHERE pe.beneficiary_id IN ($ph) AND pe.program = 'DSP'
+                 ORDER BY pe.beneficiary_id, dm.monitoring_date ASC"
+            );
+            $fStmt->execute(array_values($beneIds));
+            foreach ($fStmt->fetchAll(\PDO::FETCH_ASSOC) as $dm) {
+                $bid = (int)$dm['beneficiary_id'];
+                if (!isset($followupDates[$bid])) $followupDates[$bid] = [];
+                if (count($followupDates[$bid]) < 4) {
+                    $d = \DateTime::createFromFormat('Y-m-d', substr($dm['monitoring_date'], 0, 10));
+                    $followupDates[$bid][] = $d ? $d->format('m/d/Y') : '';
+                }
+            }
+        }
+        foreach ($rows as &$row) {
+            $row['followup_dates'] = $followupDates[(int)$row['beneficiary_id']] ?? [];
+        }
+        unset($row);
 
         // Derive location from first child that has data
         foreach ($rows as $r) {
@@ -445,7 +472,9 @@ class EoptExport
                 //   St/SSt  → G=HFA classfn, H=Weight(kg), I=Height(cm)
                 //   MW/SW   → G=WFH classfn, H=Weight(kg)
                 // Cells MUST be defined in ascending column order for valid XLSX.
+                $fd = $c['followup_dates'] ?? [];
                 if (str_starts_with($sheetName, 'List_St') || str_starts_with($sheetName, 'List_SSt')) {
+                    // Follow-up date cols: J=1, K=2, L=3
                     $cells = [
                         'A' => ['n', $i + 1],
                         'B' => ['s', $c['purok_zone'] ?? ''],
@@ -456,8 +485,12 @@ class EoptExport
                         'G' => ['s', $this->hfaCode($c['hfa_status'] ?? '')],
                         'H' => ['n', $c['weight_kg'] !== null ? (float)$c['weight_kg'] : 0],
                         'I' => ['n', $c['height_cm'] !== null ? (float)$c['height_cm'] : 0],
+                        'J' => ['s', $fd[0] ?? ''],
+                        'K' => ['s', $fd[1] ?? ''],
+                        'L' => ['s', $fd[2] ?? ''],
                     ];
                 } elseif (str_starts_with($sheetName, 'List_MW') || str_starts_with($sheetName, 'List_SW')) {
+                    // Follow-up date cols: I=1, J=2, K=3, L=4
                     $cells = [
                         'A' => ['n', $i + 1],
                         'B' => ['s', $c['purok_zone'] ?? ''],
@@ -467,8 +500,13 @@ class EoptExport
                         'F' => ['n', (int)$c['age_in_months']],
                         'G' => ['s', $this->wflhCode($c['wflh_status'] ?? '')],
                         'H' => ['n', $c['weight_kg'] !== null ? (float)$c['weight_kg'] : 0],
+                        'I' => ['s', $fd[0] ?? ''],
+                        'J' => ['s', $fd[1] ?? ''],
+                        'K' => ['s', $fd[2] ?? ''],
+                        'L' => ['s', $fd[3] ?? ''],
                     ];
                 } else {
+                    // List_UW / List_SUW — follow-up date cols: I=1, J=2, K=3, L=4
                     $cells = [
                         'A' => ['n', $i + 1],
                         'B' => ['s', $c['purok_zone'] ?? ''],
@@ -478,6 +516,10 @@ class EoptExport
                         'F' => ['n', (int)$c['age_in_months']],
                         'G' => ['s', $this->wfaCode($c['nutritional_status'] ?? '')],
                         'H' => ['n', $c['weight_kg'] !== null ? (float)$c['weight_kg'] : 0],
+                        'I' => ['s', $fd[0] ?? ''],
+                        'J' => ['s', $fd[1] ?? ''],
+                        'K' => ['s', $fd[2] ?? ''],
+                        'L' => ['s', $fd[3] ?? ''],
                     ];
                 }
 
