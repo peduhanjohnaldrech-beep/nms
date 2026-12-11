@@ -13,7 +13,7 @@ foreach ($lnsMonthRecords  as $r) $mnsLog[] = array_merge($r, ['_type' => 'LNS-S
 foreach ($vitaMonthRecords as $r) $mnsLog[] = array_merge($r, [
     '_type'              => 'Vitamin A',
     '_color'             => 'warning',
-    'age_group'          => !empty($r['capsule_color']) ? ($r['capsule_color'] . ' capsule') : null,
+    'age_group'          => !empty($r['capsule_color']) ? (strtolower($r['capsule_color']) === 'blue' ? '6–11 months' : '12–59 months') : null,
     'completed_routine'  => 1,
 ]);
 foreach ($dispensingMnsRecords ?? [] as $r) {
