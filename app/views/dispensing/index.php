@@ -10,7 +10,12 @@ $mnsTotal     = count($mnpMonthRecords) + count($lnsMonthRecords) + count($vitaM
 $mnsLog = [];
 foreach ($mnpMonthRecords  as $r) $mnsLog[] = array_merge($r, ['_type' => 'MNP',      '_color' => 'primary']);
 foreach ($lnsMonthRecords  as $r) $mnsLog[] = array_merge($r, ['_type' => 'LNS-SQ',   '_color' => 'success']);
-foreach ($vitaMonthRecords as $r) $mnsLog[] = array_merge($r, ['_type' => 'Vitamin A', '_color' => 'warning', 'age_group' => null]);
+foreach ($vitaMonthRecords as $r) $mnsLog[] = array_merge($r, [
+    '_type'              => 'Vitamin A',
+    '_color'             => 'warning',
+    'age_group'          => !empty($r['capsule_color']) ? ($r['capsule_color'] . ' capsule') : null,
+    'completed_routine'  => 1,
+]);
 foreach ($dispensingMnsRecords ?? [] as $r) {
     $t = strtoupper(trim($r['supplement_type'] ?? ''));
     $color = match(true) {
