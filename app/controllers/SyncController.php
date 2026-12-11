@@ -122,7 +122,7 @@ class SyncController extends ApiController
         $db->beginTransaction();
 
         $idMap   = [];   // local_id => server_id (beneficiaries)
-        $results = ['created' => [], 'failed' => []];
+        $results = ['created' => [], 'failed' => [], 'conflicts' => []];
 
         // --- Process new beneficiaries ---
         foreach ($newBeneficiaries as $item) {
@@ -218,12 +218,15 @@ class SyncController extends ApiController
                     throw new \RuntimeException('beneficiary_id could not be resolved');
                 }
 
-                // Idempotency: skip if an assessment already exists for this beneficiary/period/year
+                // Conflict: an assessment already exists for this beneficiary/period/year
                 $dupChk = $db->prepare('SELECT id FROM assessments WHERE beneficiary_id = ? AND period = ? AND assessment_year = ? LIMIT 1');
                 $dupChk->execute([$beneficiaryId, $item['period'] ?? 'January', (int)($item['assessment_year'] ?? date('Y'))]);
                 $dupId = $dupChk->fetchColumn();
                 if ($dupId) {
-                    $results['created'][] = ['type' => 'assessment', 'local_id' => $localId, 'server_id' => (int)$dupId];
+                    // Still mark as synced (map to existing record) so it won't retry endlessly
+                    $results['created'][]   = ['type' => 'assessment', 'local_id' => $localId, 'server_id' => (int)$dupId];
+                    $results['conflicts'][] = ['type' => 'assessment', 'local_id' => $localId, 'server_id' => (int)$dupId,
+                                               'reason' => 'A ' . ($item['assessment_year'] ?? date('Y')) . ' assessment already exists for this child.'];
                     continue;
                 }
 
