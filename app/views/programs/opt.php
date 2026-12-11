@@ -19,8 +19,11 @@ $coverageClass = $coverage >= 80 ? 'success' : ($coverage >= 50 ? 'warning' : 'd
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-1">
                 <label class="form-label small">Year</label>
-                <input type="number" name="year" class="form-control form-control-sm"
-                       value="<?= $year ?>" min="2000" max="<?= date('Y') + 1 ?>">
+                <select name="year" class="form-select form-select-sm">
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
+                    <option value="<?= $y ?>" <?= $year == $y ? 'selected' : '' ?>><?= $y ?></option>
+                    <?php endfor; ?>
+                </select>
             </div>
             <?php if (!empty($barangays)): ?>
             <div class="col-md-2">

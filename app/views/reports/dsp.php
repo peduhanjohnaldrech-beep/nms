@@ -43,7 +43,7 @@
             <div class="col-md-1">
                 <label for="dsp_year" class="form-label small mb-1">Year</label>
                 <select id="dsp_year" name="year" class="form-select form-select-sm">
-                    <?php for ($y = date('Y') + 1; $y >= 2020; $y--): ?>
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
                     <option value="<?= $y ?>" <?= $year === $y ? 'selected' : '' ?>><?= $y ?></option>
                     <?php endfor; ?>
                 </select>

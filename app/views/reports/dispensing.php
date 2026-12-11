@@ -40,7 +40,11 @@
         <form method="get" class="row g-2 align-items-end">
             <div class="col-auto">
                 <label class="form-label small mb-1 fw-semibold">Year</label>
-                <input type="number" name="year" class="form-control form-control-sm" value="<?= $year ?>" style="width:90px">
+                <select name="year" class="form-select form-select-sm" style="width:100px">
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
+                    <option value="<?= $y ?>" <?= $year == $y ? 'selected' : '' ?>><?= $y ?></option>
+                    <?php endfor; ?>
+                </select>
             </div>
             <div class="col-auto">
                 <label class="form-label small mb-1 fw-semibold">Program</label>

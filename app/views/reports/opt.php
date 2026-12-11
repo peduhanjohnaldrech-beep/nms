@@ -65,7 +65,7 @@ $malnourished = $statusCounts['SUW'] + $statusCounts['UW'];
             <div class="col-6 col-md-1">
                 <label class="form-label small fw-semibold mb-1" for="f_year">Year</label>
                 <select id="f_year" name="year" class="form-select form-select-sm">
-                    <?php for ($y = date('Y') + 1; $y >= 2020; $y--): ?>
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
                     <option value="<?= $y ?>" <?= $year === $y ? 'selected' : '' ?>><?= $y ?></option>
                     <?php endfor; ?>
                 </select>

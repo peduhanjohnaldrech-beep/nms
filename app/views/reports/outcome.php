@@ -44,7 +44,7 @@
             <div class="col-md-2">
                 <label for="out_year" class="form-label small mb-1">Year</label>
                 <select id="out_year" name="year" class="form-select form-select-sm">
-                    <?php for ($y = date('Y'); $y >= date('Y') - 4; $y--): ?>
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
                     <option value="<?= $y ?>" <?= $year == $y ? 'selected' : '' ?>><?= $y ?></option>
                     <?php endfor; ?>
                 </select>

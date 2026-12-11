@@ -41,13 +41,19 @@
         <form method="get" class="row g-2 align-items-end">
             <div class="col-md-2">
                 <label for="cmp_year_a" class="form-label small mb-1">Year A (earlier)</label>
-                <input type="number" id="cmp_year_a" name="year_a" class="form-control form-control-sm"
-                       value="<?= $yearA ?>" min="2000" max="<?= date('Y') + 1 ?>">
+                <select id="cmp_year_a" name="year_a" class="form-select form-select-sm">
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
+                    <option value="<?= $y ?>" <?= $yearA == $y ? 'selected' : '' ?>><?= $y ?></option>
+                    <?php endfor; ?>
+                </select>
             </div>
             <div class="col-md-2">
                 <label for="cmp_year_b" class="form-label small mb-1">Year B (later)</label>
-                <input type="number" id="cmp_year_b" name="year_b" class="form-control form-control-sm"
-                       value="<?= $yearB ?>" min="2000" max="<?= date('Y') + 1 ?>">
+                <select id="cmp_year_b" name="year_b" class="form-select form-select-sm">
+                    <?php for ($y = date('Y') + 1; $y >= 2026; $y--): ?>
+                    <option value="<?= $y ?>" <?= $yearB == $y ? 'selected' : '' ?>><?= $y ?></option>
+                    <?php endfor; ?>
+                </select>
             </div>
             <div class="col-md-3">
                 <label for="cmp_barangay" class="form-label small mb-1">Barangay</label>
