@@ -187,7 +187,7 @@ class AuthApiController extends ApiController
     private function issueToken(array $user, string $deviceName): void
     {
         $token     = bin2hex(random_bytes(32));
-        $expiresAt = date('Y-m-d H:i:s', strtotime('+30 days'));
+        $expiresAt = date('Y-m-d H:i:s', strtotime('+90 days'));
 
         $db = Database::getInstance();
         $db->prepare('DELETE FROM api_tokens WHERE user_id = ? AND expires_at < NOW()')
