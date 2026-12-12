@@ -53,21 +53,20 @@ class DashboardController extends Controller
         $stmt->execute($bParams);
         $mnsCoverage = (int) $stmt->fetchColumn();
 
-        // For-follow-up count (worsened between last two assessments)
-        // Beneficiaries not yet assessed in the current OPT period
-        $currentYear   = (int)date('Y');
-        $cutoffDob     = date('Y-m-d', strtotime('-59 months'));
+        // Beneficiaries not yet assessed this year (matches OPT page logic)
+        $currentYear = (int)date('Y');
 
         $stmt = $db->prepare(
             "SELECT COUNT(*) FROM beneficiaries b
              WHERE b.deleted_at IS NULL
                AND b.validation_status = 'validated' AND $bnsFilter
-               AND b.date_of_birth >= '$cutoffDob'"
+               AND b.date_of_birth <= '{$currentYear}-12-31'
+               AND b.date_of_birth >= DATE_SUB('{$currentYear}-01-01', INTERVAL 59 MONTH)
+               AND TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) <= 59"
             . ($bar ? ' AND b.barangay = ?' : '') .
-            " AND NOT EXISTS (
-                SELECT 1 FROM assessments a
-                WHERE a.beneficiary_id = b.id
-                  AND a.assessment_year = $currentYear
+            " AND b.id NOT IN (
+                SELECT a.beneficiary_id FROM assessments a
+                WHERE a.assessment_year = $currentYear
              )"
         );
         $stmt->execute($bParams);
