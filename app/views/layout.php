@@ -74,9 +74,11 @@ $__adminOpen   = str_contains($__uri, '/activity') || str_contains($__uri, '/use
 $__basePath = rtrim(parse_url(APP_URL, PHP_URL_PATH) ?? '', '/');
 $__relPath  = substr($__uri, strlen($__basePath)) ?: '/';
 if ($__relPath === '' || $__relPath[0] !== '/') $__relPath = '/' . $__relPath;
-function __navActive(string $path): string {
-    global $__uri;
-    return str_contains($__uri, $path) ? 'active' : '';
+if (!function_exists('__navActive')) {
+    function __navActive(string $path): string {
+        global $__uri;
+        return str_contains($__uri, $path) ? 'active' : '';
+    }
 }
 
 // Breadcrumbs
