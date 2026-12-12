@@ -264,10 +264,7 @@ class ValidationApiController extends ApiController
         $whereClause = 'WHERE ' . implode(' AND ', $where);
 
         $stmt = $db->prepare("
-            SELECT b.id, b.last_name, b.first_name, b.middle_name, b.suffix,
-                   b.date_of_birth, b.sex, b.barangay, b.purok_zone,
-                   b.validation_status, b.rejection_note, b.validated_at, b.created_at,
-                   u.full_name AS validated_by_name
+            SELECT b.*, u.full_name AS validated_by_name
             FROM beneficiaries b
             LEFT JOIN users u ON u.id = b.validated_by
             $whereClause
@@ -491,9 +488,7 @@ class ValidationApiController extends ApiController
         $whereClause = 'WHERE ' . implode(' AND ', $where);
 
         $stmt = $db->prepare("
-            SELECT b.id, b.last_name, b.first_name, b.middle_name, b.suffix,
-                   b.date_of_birth, b.sex, b.barangay, b.purok_zone,
-                   b.validation_status, b.rejection_note, b.validated_at, b.created_at,
+            SELECT b.*,
                    uc.full_name AS submitted_by_name,
                    uv.full_name AS validated_by_name
             FROM beneficiaries b
