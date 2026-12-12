@@ -414,13 +414,28 @@ class ProgramApiController extends ApiController
              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'vitamin_a_records' AND COLUMN_NAME = 'delivery_mode'"
         )->fetchColumn();
 
+        // Derive dosage from age if not provided by client
+        if (empty($data['dosage_iu'])) {
+            $bStmt = $db->prepare("SELECT date_of_birth FROM beneficiaries WHERE id = ?");
+            $bStmt->execute([$data['beneficiary_id']]);
+            $bRow = $bStmt->fetch(\PDO::FETCH_ASSOC);
+            if ($bRow) {
+                $ageMonths = \DateHelper::ageInMonths($bRow['date_of_birth'], $data['distribution_date']);
+                $data['dosage_iu']     = $ageMonths <= 11 ? 100000 : 200000;
+                $data['capsule_color'] = $ageMonths <= 11 ? 'Blue'  : 'Red';
+            } else {
+                $data['dosage_iu']     = 100000;
+                $data['capsule_color'] = 'Blue';
+            }
+        }
+
         try {
             if ($hasDeliveryMode) {
                 $db->prepare("INSERT INTO vitamin_a_records (beneficiary_id,distribution_date,round,year,dosage_iu,capsule_color,administered_by,delivery_mode,created_by) VALUES (?,?,?,?,?,?,?,?,?)")
-                   ->execute([$data['beneficiary_id'],$data['distribution_date'],$data['round']??'April',$data['year']??date('Y'),$data['dosage_iu']??100000,$data['capsule_color']??'Blue',$data['administered_by']??$this->apiUser['full_name'],$data['delivery_mode']??'Health Post',$this->userId()]);
+                   ->execute([$data['beneficiary_id'],$data['distribution_date'],$data['round']??'April',$data['year']??date('Y'),$data['dosage_iu'],$data['capsule_color'],$data['administered_by']??$this->apiUser['full_name'],$data['delivery_mode']??'Health Post',$this->userId()]);
             } else {
                 $db->prepare("INSERT INTO vitamin_a_records (beneficiary_id,distribution_date,round,year,dosage_iu,capsule_color,administered_by,created_by) VALUES (?,?,?,?,?,?,?,?)")
-                   ->execute([$data['beneficiary_id'],$data['distribution_date'],$data['round']??'April',$data['year']??date('Y'),$data['dosage_iu']??100000,$data['capsule_color']??'Blue',$data['administered_by']??$this->apiUser['full_name'],$this->userId()]);
+                   ->execute([$data['beneficiary_id'],$data['distribution_date'],$data['round']??'April',$data['year']??date('Y'),$data['dosage_iu'],$data['capsule_color'],$data['administered_by']??$this->apiUser['full_name'],$this->userId()]);
             }
         } catch (\PDOException $e) {
             $this->error('Database error: ' . $e->getMessage(), 500);
