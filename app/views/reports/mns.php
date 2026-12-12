@@ -264,6 +264,7 @@ $exportQs = 'type=' . $exportType . '&year=' . $year . '&period=' . urlencode($r
         </span>
         <div class="d-flex gap-1 no-print">
             <a href="<?= APP_URL ?>/reports/export?<?= $exportQs ?>&format=excel" class="btn btn-sm btn-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            <a href="<?= APP_URL ?>/reports/export?<?= $exportQs ?>&format=pdf"   class="btn btn-sm btn-danger"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
         </div>
     </div>
     <div class="card-body p-0">
