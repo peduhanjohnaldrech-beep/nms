@@ -55,6 +55,7 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 
 #### Beneficiary Management
 - Register children 0–59 months with full address, guardian, and socioeconomic data
+- Name fields validate letters only — no numbers or special characters (Ñ/ñ, hyphens, periods, apostrophes allowed)
 - Soft delete with Trash / Restore; duplicate detection on add/edit
 - Data completeness indicator on each profile
 - BHW/BNS scoped to their assigned barangay
@@ -65,12 +66,14 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 - Growth chart with WHO reference lines (−3SD, −2SD, median)
 - Batch assessment entry for quick OPT weighing
 - Validation workflow: BHW/BNS submissions start as `pending`; midwife/admin validates
+- Assessment create form only shows beneficiaries with no existing assessment for the current year
 
 #### Programs
 - **OPT** — enrollment per period, eligible list, barangay coverage
-- **DSP** — feeding program enrollments; pre/post weight outcome tracking; Masterlist view; auto-enrollment when child is flagged malnourished (Enroll All)
-- **MNS** — Vitamin A (February/August rounds), MNP, and LNS-SQ distributions; real-time eligibility lists
+- **DSP** — feeding program enrollments; pre/post weight outcome tracking via `dsp_monitoring` table (scoped per enrollment); Masterlist view; auto-enrollment when child is flagged malnourished (Enroll All)
+- **MNS** — Vitamin A (February/August rounds), MNP, and LNS-SQ distributions; real-time eligibility lists; LNS-SQ eligibility requires age 6–24 months plus nutritional status criteria
 - Custom programs via Program Manager
+- TCL Master List uses year-end age calculation (`CONCAT(year, '-12-31')`) so children who age out mid-year are still included in their valid year
 
 #### Dispensing Tracker
 - Unified log of all supplement/medicine dispensing (MNS auto-populates here)
@@ -99,6 +102,7 @@ A nutrition monitoring platform for the City/Municipal Health Unit Nutrition Dep
 #### Admin Tools
 - User management, Program Manager, Activity log, Database backup
 - Email OTP for admin login (Resend HTTP API — SMTP blocked by DigitalOcean network)
+- Back button auto-appears on all sub-pages via breadcrumb bar in `layout.php`
 
 ### Quick Start (Local)
 
@@ -154,17 +158,23 @@ start.bat    # → http://127.0.0.1:3000
 - Bearer token login; session persisted securely on-device via `flutter_secure_storage`
 - Admin login requires email OTP (same flow as web); Resend OTP button on verify screen
 - Offline login with cached credentials after first successful login
+- **Login attempt limit:** 5 failed attempts triggers a 5-minute lockout with live countdown
 
 #### Beneficiary Management
 - Register, view, edit child beneficiaries; scoped to assigned barangay for BHW/BNS
-- Trash / Restore; duplicate detection; Follow-up list
+- Trash / Restore; duplicate detection online (API) and offline (local SQLite check)
+- Name fields enforce letters-only input via `FilteringTextInputFormatter`
+- Date of birth picker normalizes to local midnight to prevent UTC timezone shifts
+- Follow-up list
+
 #### Assessments
 - Record weight, height, MUAC; auto OPT period detection
+- Assessment form only lists beneficiaries with no existing assessment for the current year
 
 #### Programs
-- **OPT tab** — list of assessments with nutritional status per period/year
-- **DSP tab** — enrollments list; Masterlist screen (pre/post weight, gain, check count); Enroll All button
-- **MNS tab** — Vitamin A (April/October), MNP, LNS-SQ; real-time eligibility panel; age group auto-set from DOB
+- **OPT tab** — list of assessments with nutritional status per period/year; search bar
+- **DSP tab** — enrollments list with search bar; Masterlist screen (pre/post weight from `dsp_monitoring`, gain, check count); Enroll All button
+- **MNS tab** — Vitamin A, MNP, LNS-SQ; real-time eligibility panel; search bar per sub-tab; alphabetical sort (case-insensitive); LNS-SQ eligibility 6–24 months; age group auto-set from DOB
 - **Others tab** — custom programs configured by admin
 
 #### Dispensing
@@ -186,6 +196,7 @@ start.bat    # → http://127.0.0.1:3000
 #### Offline & Sync
 - Local SQLite database via `sqflite`; records created offline sync on next connection
 - Auto-sync banner when device comes back online
+- Duplicate check falls back to local SQLite query when offline
 
 ### Build
 
@@ -388,7 +399,9 @@ See `docs/DATABASE.md` for full column reference and relationships.
 - BHW/BNS data isolation by assigned barangay
 - Email OTP for admin login (Resend API)
 - Bearer token auth for mobile API
+- Mobile login lockout: 5 failed attempts → 5-minute lockout with live countdown
+- Name field validation blocks special characters / numbers on both web and mobile
 
 ---
 
-*NMS — Nutrition Monitoring System — December 2026*
+*NMS — Nutrition Monitoring System — December 2026 | v1.3*

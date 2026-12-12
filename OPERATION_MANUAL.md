@@ -288,10 +288,14 @@ The FK should reference `program_enrollments`, not any temporary table.
 
 ### MNP / LNS-SQ child not appearing in "Not Yet Received" list
 
-**Cause:** Child may be outside the 6–23 month age range, or already has a record for this year.
+**Cause:** Child may be outside the eligible age range, or already has a record for this year.
+
+**Eligibility rules:**
+- **MNP:** 6–23 months
+- **LNS-SQ:** 6–24 months **and** at least one of: SUW/UW (WFA), SW/MW (WFL/H), SSt/St (HFA)
 
 **Check:**
-- Verify the child's date of birth (must be 6–23 months from today)
+- Verify the child's date of birth is within the age range above
 - Check if a record already exists in their beneficiary profile
 
 ---
@@ -301,6 +305,28 @@ The FK should reference `program_enrollments`, not any temporary table.
 **Cause:** No post-weight was entered on completion — no new assessment was created.
 
 **Fix:** Edit the enrollment to add the post-weight. If the child recovered, the auto-created assessment removes them from the eligible list.
+
+---
+
+### DSP pre/post weight comparison shows 0 gain
+
+**Cause:** Pre-weight and post-weight are sourced from the wrong table.
+
+**How it works:** Pre-weight is the enrollment weight from `program_enrollments`. Post-weight is the latest validated record in `dsp_monitoring` scoped to the same `enrollment_id`. If no monitoring weights have been recorded and validated, the post-weight will show as `—`.
+
+---
+
+### Mobile login is locked / "Too many failed attempts"
+
+After **5 consecutive failed login attempts** the app locks for **5 minutes**. The button disables and shows a countdown. After the timer expires, the counter resets and login is available again.
+
+This is a client-side lock — it resets if the app is force-closed and reopened.
+
+---
+
+### Some children not appearing in TCL Master List
+
+The TCL age filter uses the **end of the selected year** (`YYYY-12-31`) to calculate age. Children who would be 0–59 months on December 31 of the selected year are included, even if they aged out earlier in the year. If a child is still missing, verify their date of birth is recorded correctly.
 
 ---
 
@@ -573,9 +599,9 @@ Both devices must be on the same Wi-Fi network.
 
 ### Database Backups
 
-The system uses **MySQL** (`mysqldump`) for all backups. Backup files are stored in `database/backups/` and named `nms_backup_YYYY-MM-DD_HHiiss.sql`. Up to 7 daily backups are retained; older ones are pruned automatically.
+The system uses **MySQL** (`mysqldump`) for all backups. Backup files are stored in `database/backups/` and named `nms_backup_YYYY-MM-DD_HHiiss.sql`. Up to **10** daily backups are retained; older ones are pruned automatically.
 
-**Automatic backups:** Triggered once per 24 hours when the mobile app performs a sync push.
+**Automatic backups (server):** A daily cron job runs `database/run_backup.php` at 11:00 AM server time. Backups are also triggered when the mobile app performs a sync push (max once per 24 h).
 
 **Manual backup:** Admin → Database Backup → **Create Backup Now**
 
@@ -712,4 +738,4 @@ certbot certificates
 
 ---
 
-*Document version: September 2026 — NMS v1.2 | BHW/BNS delete, Midwife validation permission, OPT Batch Weighing (mobile)*
+*Document version: December 2026 — NMS v1.3 | Login lockout, offline duplicate check, name validation, search bars in programs (mobile), back buttons (web), DSP weight fix, TCL age fix, LNS-SQ age eligibility fix, daily backup cron*
