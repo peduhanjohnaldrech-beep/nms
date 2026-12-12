@@ -136,6 +136,7 @@ class AssessmentController extends Controller
             );
             $stmt3->execute([(int)date('Y')]);
             $alreadyAssessedIds = array_fill_keys(array_column($stmt3->fetchAll(), 'beneficiary_id'), true);
+            $allBeneficiaries = array_values(array_filter($allBeneficiaries, fn($b) => !isset($alreadyAssessedIds[$b['id']])));
         }
 
         $this->view('assessments/create', [
