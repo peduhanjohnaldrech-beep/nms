@@ -588,9 +588,16 @@ class BeneficiaryApiController extends ApiController
     // -------------------------------------------------------
     private function validate(array $data, int $excludeId = 0): array
     {
+        $namePattern = '/^[A-Za-zÑñ\s\'\-\.]+$/u';
         $errors = [];
         if (empty($data['last_name']))    $errors[] = 'last_name is required';
+        elseif (!preg_match($namePattern, $data['last_name']))  $errors[] = 'last_name must contain letters only (no numbers or special characters)';
         if (empty($data['first_name']))   $errors[] = 'first_name is required';
+        elseif (!preg_match($namePattern, $data['first_name'])) $errors[] = 'first_name must contain letters only (no numbers or special characters)';
+        if (!empty($data['middle_name']) && !preg_match($namePattern, $data['middle_name']))
+            $errors[] = 'middle_name must contain letters only (no numbers or special characters)';
+        if (!empty($data['mother_name']) && !preg_match($namePattern, $data['mother_name']))
+            $errors[] = 'mother_name must contain letters only (no numbers or special characters)';
         if (empty($data['date_of_birth'])) $errors[] = 'date_of_birth is required';
         if (empty($data['sex']) || !in_array($data['sex'], ['Male','Female']))
             $errors[] = 'sex must be Male or Female';

@@ -714,7 +714,7 @@ $octPassed   = $today >= "{$year}-10-15";
 $tclTotal    = count($tclList);
 $tclMissing  = 0;
 foreach ($tclList as $_r) {
-    $_lnsE  = in_array($_r['opt_status'] ?? '', ['SUW','UW']) || in_array($_r['wflh_status'] ?? '', ['SW','MW']) || in_array($_r['hfa_status'] ?? '', ['SSt','St']);
+    $_lnsE  = ($_r['age_months'] >= 6 && $_r['age_months'] <= 24) && (in_array($_r['opt_status'] ?? '', ['SUW','UW']) || in_array($_r['wflh_status'] ?? '', ['SW','MW']) || in_array($_r['hfa_status'] ?? '', ['SSt','St']));
     $_mnpE  = ($_r['age_months'] >= 6 && $_r['age_months'] <= 23);
     $_vitaE = ($_r['age_months'] >= 6 && $_r['age_months'] <= 59);
     if (($_vitaE && $aprPassed && !$_r['vita_april_date'])
@@ -799,9 +799,10 @@ $tclPct      = $tclTotal > 0 ? round($tclComplete / $tclTotal * 100) : 0;
             <?php endif; ?>
             <?php $rowNum = 0; foreach ($tclList as $r):
                 $rowNum++;
-                $lnsElig  = in_array($r['opt_status'] ?? '', ['SUW','UW'])
+                $lnsElig  = ($r['age_months'] >= 6 && $r['age_months'] <= 24)
+                         && (in_array($r['opt_status'] ?? '', ['SUW','UW'])
                          || in_array($r['wflh_status'] ?? '', ['SW','MW'])
-                         || in_array($r['hfa_status']  ?? '', ['SSt','St']);
+                         || in_array($r['hfa_status']  ?? '', ['SSt','St']));
                 $mnpElig  = ($r['age_months'] >= 6 && $r['age_months'] <= 23);
                 $vitaElig = ($r['age_months'] >= 6 && $r['age_months'] <= 59);
 

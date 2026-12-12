@@ -546,9 +546,18 @@ class BeneficiaryController extends Controller
 
     private function validateBeneficiary(array $data): array
     {
+        $namePattern = '/^[A-Za-zÑñ\s\'\-\.]+$/u';
         $errors = [];
         if (empty($data['last_name']))     $errors[] = 'Last name is required.';
+        elseif (!preg_match($namePattern, $data['last_name']))  $errors[] = 'Last name must contain letters only (no numbers or special characters).';
         if (empty($data['first_name']))    $errors[] = 'First name is required.';
+        elseif (!preg_match($namePattern, $data['first_name'])) $errors[] = 'First name must contain letters only (no numbers or special characters).';
+        if (!empty($data['middle_name']) && !preg_match($namePattern, $data['middle_name']))
+            $errors[] = 'Middle name must contain letters only (no numbers or special characters).';
+        if (!empty($data['mother_name']) && !preg_match($namePattern, $data['mother_name']))
+            $errors[] = "Mother's name must contain letters only (no numbers or special characters).";
+        if (!empty($data['father_name']) && !preg_match($namePattern, $data['father_name']))
+            $errors[] = "Father's name must contain letters only (no numbers or special characters).";
         if (empty($data['date_of_birth'])) {
             $errors[] = 'Date of birth is required.';
         } else {

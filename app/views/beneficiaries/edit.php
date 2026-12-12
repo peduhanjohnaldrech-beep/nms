@@ -268,6 +268,17 @@
         const el = document.querySelector(`[name=${n}]`);
         if (el) el.addEventListener('change', checkDuplicate);
     });
+
+    // Strip special characters from name fields
+    ['last_name','first_name','middle_name','mother_name','father_name','guardian_name'].forEach(n => {
+        const el = document.querySelector(`[name=${n}]`);
+        if (!el) return;
+        el.addEventListener('input', () => {
+            const pos = el.selectionStart;
+            const cleaned = el.value.replace(/[^A-Za-zÑñ\s'\-\.]/g, '');
+            if (cleaned !== el.value) { el.value = cleaned; el.setSelectionRange(pos - 1, pos - 1); }
+        });
+    });
 })();
 
 document.getElementById('isIp').addEventListener('change', function() {

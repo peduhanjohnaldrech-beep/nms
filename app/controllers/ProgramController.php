@@ -694,7 +694,7 @@ class ProgramController extends Controller
                  FROM beneficiaries b
                  WHERE b.deleted_at IS NULL AND b.validation_status = 'validated'
                  AND $beneFilter$brgyWhere$purokWhere
-                 AND TIMESTAMPDIFF(MONTH, b.date_of_birth, CURDATE()) BETWEEN 0 AND 59
+                 AND TIMESTAMPDIFF(MONTH, b.date_of_birth, CONCAT($year, '-12-31')) BETWEEN 0 AND 59
                  ORDER BY b.barangay, b.last_name, b.first_name"
             )->fetchAll();
             } catch (\Throwable $e) {
