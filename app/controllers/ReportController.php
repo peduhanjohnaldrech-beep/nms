@@ -861,6 +861,8 @@ class ReportController extends Controller
 
     private function exportPdf(array $rows, array $headers, string $type, string $filename, int $year, string $period, string $barangay): void
     {
+        ini_set('memory_limit', '512M');
+        ini_set('max_execution_time', '120');
         if (!class_exists('\Dompdf\Dompdf')) {
             Session::flash('error', 'Dompdf is not available.');
             $this->redirect('/reports');
@@ -878,15 +880,15 @@ class ReportController extends Controller
         $title = $typeLabel . ' Report — ' . $year . ($period ? " ($period)" : '') . ($barangay ? " — $barangay" : '');
 
         $html = '<html><head><style>
-            body { font-family: DejaVu Sans, sans-serif; font-size: 9px; }
-            h2 { font-size: 12px; margin-bottom: 6px; }
-            table { width: 100%; border-collapse: collapse; }
-            th { background: #2563eb; color: white; padding: 4px 6px; text-align: left; }
-            td { padding: 3px 6px; border-bottom: 1px solid #e5e7eb; }
-            tr:nth-child(even) td { background: #f8fafc; }
+            body{font-family:DejaVu Sans,sans-serif;font-size:8px;}
+            h2{font-size:11px;margin:0 0 4px;}
+            p{font-size:7px;margin:0 0 4px;}
+            table{width:100%;border-collapse:collapse;}
+            th{background:#1d4ed8;color:#fff;padding:3px 4px;text-align:left;font-size:8px;}
+            td{padding:2px 4px;border-bottom:1px solid #ccc;font-size:8px;}
         </style></head><body>';
         $html .= '<h2>' . htmlspecialchars($title) . '</h2>';
-        $html .= '<p style="font-size:8px;color:#6b7280;">Generated: ' . date('F j, Y H:i') . ' &nbsp;|&nbsp; Total: ' . count($rows) . ' records</p>';
+        $html .= '<p>Generated: ' . date('F j, Y H:i') . ' | Total: ' . count($rows) . ' records</p>';
         $html .= '<table><tr>';
         foreach ($headers as $h) {
             $html .= '<th>' . htmlspecialchars($h) . '</th>';
