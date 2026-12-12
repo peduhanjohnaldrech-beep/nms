@@ -17,6 +17,10 @@ storage/templates/*
 
 # Diagnostic/debug scripts (one-time use)
 diag_*.php
+debug_*.php
+
+# Database backups (large files, not for version control)
+database/backups/
 
 # Zip files
 *.zip
