@@ -13,7 +13,7 @@
 class BackupScheduler
 {
     private const INTERVAL_HOURS = 24;
-    private const MAX_BACKUPS    = 7;
+    private const MAX_BACKUPS    = 10;
 
     private static function backupDir(): string
     {
