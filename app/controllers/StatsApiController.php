@@ -130,27 +130,24 @@ class StatsApiController extends ApiController
         $stmt->execute($bParams);
         $forFollowup = (int) $stmt->fetchColumn();
 
-        // 6. Not yet assessed in the current OPT period (children 0-59 months)
-        $currentMonth = (int) date('n');
-        $currentYear  = (int) date('Y');
-        $period       = $currentMonth <= 6 ? 'January' : 'July';
-        $cutoffDob    = date('Y-m-d', strtotime('-59 months'));
+        // 6. Not yet assessed in the current year (matches OPT page logic)
+        $currentYear = (int) date('Y');
 
         $notYetAssessed = 0;
         $stmt = $db->prepare(
             "SELECT COUNT(*)
              FROM beneficiaries b
              WHERE b.deleted_at IS NULL
-               AND b.date_of_birth >= ?$bWhere
-               AND NOT EXISTS (
-                   SELECT 1 FROM assessments a
-                   WHERE a.beneficiary_id = b.id
-                     AND a.assessment_year = ?
-                     AND a.period = ?
-                     AND a.validation_status = 'validated'
+               AND b.date_of_birth <= '{$currentYear}-12-31'
+               AND b.date_of_birth >= DATE_SUB('{$currentYear}-01-01', INTERVAL 59 MONTH)
+               AND TIMESTAMPDIFF(MONTH, b.date_of_birth, NOW()) <= 59
+               $bWhere
+               AND b.id NOT IN (
+                   SELECT a.beneficiary_id FROM assessments a
+                   WHERE a.assessment_year = ?
                )"
         );
-        $stmt->execute([$cutoffDob, ...$bParams, $currentYear, $period]);
+        $stmt->execute([...$bParams, $currentYear]);
         $notYetAssessed = (int) $stmt->fetchColumn();
 
         // SUW + UW counts (for mobile dashboard cards)
