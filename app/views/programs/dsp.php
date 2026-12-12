@@ -682,8 +682,8 @@
                             <input type="number" step="0.1" min="5" max="30" name="muac_cm" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6">
-                            <label class="form-label small fw-semibold mb-1">Height (cm)</label>
-                            <input type="number" step="0.1" min="30" max="130" name="height_cm" class="form-control form-control-sm">
+                            <label class="form-label small fw-semibold mb-1">Height (cm) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.1" min="30" max="130" name="height_cm" class="form-control form-control-sm" required>
                         </div>
                         <div class="col-6">
                             <label class="form-label small fw-semibold mb-1">Monitored By</label>
