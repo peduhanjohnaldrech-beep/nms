@@ -389,7 +389,10 @@ class ProgramController extends Controller
         \ActivityLog::log('dsp_enroll_all', "Bulk-enrolled $enrolled beneficiar" . ($enrolled === 1 ? 'y' : 'ies') . " in DSP");
         Session::flash($enrolled > 0 ? 'success' : 'info',
             $enrolled > 0 ? "$enrolled beneficiar" . ($enrolled === 1 ? 'y' : 'ies') . " enrolled in DSP." : 'No new eligible beneficiaries found.');
-        $this->redirect('/programs/dsp');
+        $brgy  = trim($_POST['barangay'] ?? '');
+        $purok = trim($_POST['purok'] ?? '');
+        $qs    = $brgy ? '?barangay=' . urlencode($brgy) . ($purok ? '&purok=' . urlencode($purok) : '') : '';
+        $this->redirect('/programs/dsp' . $qs);
     }
 
     public function dspEnroll(): void

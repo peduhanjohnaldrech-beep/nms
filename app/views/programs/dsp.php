@@ -186,6 +186,8 @@
             <?php if (!empty($eligible)): ?>
             <form action="<?= APP_URL ?>/programs/dsp/enroll-all" method="post" class="d-inline">
                 <?= \Core\Session::csrfField() ?>
+                <input type="hidden" name="barangay" value="<?= htmlspecialchars($barangay ?? '') ?>">
+                <input type="hidden" name="purok" value="<?= htmlspecialchars($purok ?? '') ?>">
                 <button type="button" class="btn btn-sm btn-warning confirm-trigger"
                         data-confirm-title="Enroll All Eligible"
                         data-confirm-message="Enroll all <?= count($eligible) ?> eligible beneficiar<?= count($eligible) === 1 ? 'y' : 'ies' ?> in DSP automatically?"
@@ -252,7 +254,6 @@
         </div>
         <?php endif; ?>
     </div>
-    </div><!-- /#readyToDischargeCollapse -->
 </div>
 
 <!-- Active Enrollments -->
