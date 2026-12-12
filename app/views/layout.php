@@ -356,7 +356,11 @@ foreach ($__crumbSegs as $seg) {
             <?php endforeach; ?>
         </div>
         <?php if (count($__breadcrumbs) > 1): ?>
-        <nav aria-label="breadcrumb" class="px-4 pt-2">
+        <nav aria-label="breadcrumb" class="px-4 pt-2 d-flex align-items-center gap-3">
+            <button onclick="history.back()" class="btn btn-sm btn-outline-secondary no-print"
+                    style="padding:2px 10px;font-size:.8rem;">
+                <i class="bi bi-arrow-left me-1"></i>Back
+            </button>
             <ol class="breadcrumb small mb-0">
                 <li class="breadcrumb-item">
                     <a href="<?= APP_URL ?>/dashboard" class="text-decoration-none">
