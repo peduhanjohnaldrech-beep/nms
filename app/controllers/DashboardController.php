@@ -196,6 +196,8 @@ class DashboardController extends Controller
             'trendData'                   => $trendData,
             'enrollmentBreakdown'         => $enrollmentBreakdown,
             'pendingValidation'           => $pendingValidation,
+            '__pendingValidation'         => $pendingValidation,
+            'isAdmin'                     => in_array($role, ['admin', 'nutritionist']),
             'submittedCount'              => $submittedCount,
             'pendingAssessmentValidation' => $pendingAssessmentValidation,
             'recentSubmissions'           => $recentSubmissions,

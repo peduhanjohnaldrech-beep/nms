@@ -861,8 +861,8 @@ class ReportController extends Controller
 
     private function exportPdf(array $rows, array $headers, string $type, string $filename, int $year, string $period, string $barangay): void
     {
-        ini_set('memory_limit', '512M');
-        ini_set('max_execution_time', '120');
+        ini_set('memory_limit', '1G');
+        ini_set('max_execution_time', '180');
         if (!class_exists('\Dompdf\Dompdf')) {
             Session::flash('error', 'Dompdf is not available.');
             $this->redirect('/reports');
@@ -906,7 +906,12 @@ class ReportController extends Controller
         // Clear any buffered output so PDF headers are sent cleanly
         while (ob_get_level()) ob_end_clean();
 
-        $dompdf = new \Dompdf\Dompdf(['defaultPaperSize' => 'legal', 'defaultPaperOrientation' => 'landscape']);
+        $dompdf = new \Dompdf\Dompdf([
+            'defaultPaperSize'        => 'legal',
+            'defaultPaperOrientation' => 'landscape',
+            'isHtml5ParserEnabled'    => true,
+            'isRemoteEnabled'         => false,
+        ]);
         $dompdf->loadHtml($html);
         $dompdf->render();
         $dompdf->stream($filename . '.pdf', ['Attachment' => true]);

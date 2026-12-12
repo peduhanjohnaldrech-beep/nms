@@ -127,6 +127,8 @@ class ValidationApiController extends ApiController
             WHERE id = ?
         ")->execute([$this->userId(), $id]);
 
+        (new ProgramEnrollment())->autoEnrollDSP((int)$id);
+
         $this->logActivity('assessment_validate', "Validated assessment ID $id");
         $this->success([], 'Assessment validated');
     }
@@ -300,7 +302,7 @@ class ValidationApiController extends ApiController
         $stmt = $db->prepare("
             SELECT dm.id, dm.enrollment_id, dm.monitoring_date, dm.weight_kg,
                    dm.height_cm, dm.muac_cm, dm.nutritional_status, dm.wflh_status,
-                   dm.validation_status, dm.rejection_note, dm.validated_at, dm.created_at,
+                   dm.validation_status, dm.validated_at, dm.created_at,
                    dm.remarks,
                    b.last_name, b.first_name, b.barangay,
                    pe.intervention_type,
@@ -364,6 +366,14 @@ class ValidationApiController extends ApiController
                 rejection_note    = NULL
             WHERE beneficiary_id = ? AND validation_status = 'pending'
         ")->execute([$this->userId(), $id]);
+
+        // Auto-enroll in DSP for each newly validated assessment
+        $aIds = $db->prepare("SELECT id FROM assessments WHERE beneficiary_id = ? AND validation_status = 'validated'");
+        $aIds->execute([$id]);
+        $pe = new ProgramEnrollment();
+        foreach ($aIds->fetchAll(\PDO::FETCH_COLUMN) as $aId) {
+            $pe->autoEnrollDSP((int)$aId);
+        }
 
         $this->logActivity('beneficiary_validate', "Validated beneficiary ID $id");
         $this->success([], 'Beneficiary validated');
@@ -543,6 +553,7 @@ class ValidationApiController extends ApiController
                     SET validation_status='validated', validated_by=?, validated_at=NOW(), rejection_note=NULL
                     WHERE id=?
                 ")->execute([$uid, $id]);
+                (new ProgramEnrollment())->autoEnrollDSP($id);
                 $validated++;
             }
         } else {
@@ -563,6 +574,12 @@ class ValidationApiController extends ApiController
                     SET validation_status='validated', validated_by=?, validated_at=NOW(), rejection_note=NULL
                     WHERE beneficiary_id=? AND validation_status='pending'
                 ")->execute([$uid, $id]);
+                $aIdsStmt = $db->prepare("SELECT id FROM assessments WHERE beneficiary_id = ? AND validation_status = 'validated'");
+                $aIdsStmt->execute([$id]);
+                $pe = new ProgramEnrollment();
+                foreach ($aIdsStmt->fetchAll(\PDO::FETCH_COLUMN) as $aId) {
+                    $pe->autoEnrollDSP((int)$aId);
+                }
                 $validated++;
             }
         }
